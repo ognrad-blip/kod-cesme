@@ -53,7 +53,7 @@
   (function heroSlides() {
     const box = $('#heroSlides'); if (!box) return;
     const imgs = $$('img', box), cap = $('#heroCap');
-    const names = ['Zlatiborski rol', 'Fini kolač sa jabukama'];
+    const names = ['Mesna plata', 'Zlatiborski rol', 'Ćevapi u kajmaku', 'Brusketi', 'Topla pogača', 'Domaći hleb i predjela'];
     let i = 0;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setInterval(() => {
