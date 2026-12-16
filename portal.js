@@ -331,7 +331,7 @@
       <select id="defSlot" style="max-width:260px;margin-top:10px"><option value="">Izaberite</option>${settings.slots.map(s => `<option ${s === firm.default_slot ? 'selected' : ''}>${s}</option>`).join('')}</select>
       <p class="note" style="margin-top:8px">Važi za svaki dan za koji ne izaberete drugi termin.</p>
       <h2 style="font-size:1.3rem;margin-top:26px">Plaćanje</h2>
-      <p style="margin-top:8px">${firm.payment === 'preplata' ? 'Preplata unapred' + (firm.discount_pct ? ', popust ' + firm.discount_pct + '%' : '') : 'Mesečna faktura, standardne cene'}. Menja se u dogovoru sa restoranom.</p>
+      <p style="margin-top:8px">${payText(firm)}. Menja se u dogovoru sa restoranom.</p>
     </div>
     <div class="panel">${allergyForm(me, 'algForm', 'Moji alergeni')}</div>
     <div class="panel">${passwordForm()}</div>`;
@@ -387,6 +387,10 @@
   }
   const pinState = p => !p.phone ? '<span class="note">mejl</span>' : p.pin_set ? 'aktivan' : '<span class="note">čeka da otvori link</span>';
 
+  const payText = f => f.payment === 'preplata' ? 'Preplata unapred' + (f.discount_pct ? ', popust ' + f.discount_pct + '%' : '') : 'Mesečna faktura, standardne cene' + (f.payment_days ? ', valuta ' + f.payment_days + ' dana' : '');
+  // Faktura se izdaje prvog dana narednog meseca; rok plaćanja je toliko dana posle.
+  const dueText = f => { if (f.payment !== 'faktura') return ''; const [y, m] = st.month.split('-').map(Number); const inv = new Date(y, m, 1), due = addDays(inv, f.payment_days || 0); return `Faktura: ${inv.getDate()}. ${MONTHS[inv.getMonth()]} ${inv.getFullYear()}. · plaća se do ${due.getDate()}. ${MONTHS[due.getMonth()]} ${due.getFullYear()}.`; };
+
   /* ---------- obračun ---------- */
   function monthPick() {
     if (!st.month) st.month = todayIso().slice(0, 7);
@@ -418,11 +422,11 @@
     const byDay = {};
     os.forEach(o => { (byDay[o.day] = byDay[o.day] || []).push(o); });
     const days = Object.keys(byDay).sort();
-    return `<div class="p-head"><div><h1>Obračun</h1><p>${f.payment === 'preplata' ? 'Preplata unapred' + (f.discount_pct ? ', popust ' + f.discount_pct + '%' : '') : 'Mesečna faktura po standardnim cenama'}</p></div><div class="controls">${monthPick()}</div></div>
+    return `<div class="p-head"><div><h1>Obračun</h1><p>${payText(f)}</p></div><div class="controls">${monthPick()}</div></div>
     <div class="panel">${days.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dan</th><th class="num">Obroka</th><th class="num">Iznos</th></tr></thead><tbody>
       ${days.map(d => `<tr><td>${longDate(d)}</td><td class="num">${sumQty(byDay[d])}</td><td class="num">${rsd(sumAmt(byDay[d], f))}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Ukupno</td><td class="num">${sumQty(os)}</td><td class="num">${rsd(sumAmt(os, f))}</td></tr></tfoot></table></div>`
-      : '<p>U ovom mesecu nema porudžbina.</p>'}</div>`;
+      : '<p>U ovom mesecu nema porudžbina.</p>'}${days.length && dueText(f) ? `<p class="note" style="margin-top:14px">${dueText(f)}</p>` : ''}</div>`;
   }
 
   /* ---------- RESTORAN ---------- */
@@ -506,7 +510,7 @@
     return `<div class="p-head"><div><h1>Firme</h1><p>Otvorite firmu, napravite nalog njenom administratoru i pošaljite mu podatke za prijavu.</p></div></div>
     <div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Firma</th><th>Ko poručuje</th><th>Plaćanje</th><th class="num">Ljudi</th><th class="num">Danas + 13 dana</th><th></th></tr></thead><tbody>
       ${D.firms.map(f => `<tr class="${f.active ? '' : 'off'}"><td><b>${esc(f.name)}</b>${f.address ? `<div class="note">${esc(f.address)}</div>` : ''}</td><td>${f.mode === 'self' ? 'Svako za sebe' : 'Administrator'}</td>
-        <td>${f.payment === 'preplata' ? 'Preplata' + (f.discount_pct ? ' −' + f.discount_pct + '%' : '') : 'Faktura'}</td><td class="num">${myFirmPeople(f.id).length}</td>
+        <td>${f.payment === 'preplata' ? 'Preplata' + (f.discount_pct ? ' −' + f.discount_pct + '%' : '') : 'Faktura' + (f.payment_days ? ', ' + f.payment_days + ' dana' : '')}</td><td class="num">${myFirmPeople(f.id).length}</td>
         <td class="num">${sumQty(D.orders.filter(o => o.firm_id === f.id))}</td><td class="num"><button class="btn btn-line btn-sm" data-act="firm-open" data-id="${f.id}">Otvori</button></td></tr>`).join('') || '<tr><td colspan="6">Još nema firmi.</td></tr>'}
     </tbody></table></div></div>
     <div class="grid2">
@@ -526,6 +530,7 @@
       <label>Kontakt (ime, telefon)<input name="contact" maxlength="160" value="${esc(f.contact || '')}"></label>
       <label>Plaćanje<select name="payment"><option value="faktura" ${f.payment === 'faktura' ? 'selected' : ''}>Mesečna faktura (standardne cene)</option><option value="preplata" ${f.payment === 'preplata' ? 'selected' : ''}>Preplata unapred (povoljnije)</option></select></label>
       <label>Popust za preplatu (%)<input name="discount_pct" type="number" min="0" max="50" value="${esc(f.discount_pct)}"></label>
+      <label>Valuta fakture (dana)<input name="payment_days" type="number" min="0" max="120" value="${esc(f.payment_days || 0)}"></label>
       <label>Napomena (vidi samo restoran)<input name="note" maxlength="300" value="${esc(f.note || '')}"></label>
       ${f.id ? `<label class="check"><input type="checkbox" name="active" ${f.active ? 'checked' : ''}> Firma je aktivna (isključite da privremeno ne može da poručuje)</label>` : ''}
       <button class="btn btn-navy btn-sm" type="submit">${f.id ? 'Sačuvaj izmene' : 'Napravi firmu'}</button></form>`;
@@ -542,7 +547,7 @@
     const rows = D.firms.map(f => { const fo = os.filter(o => o.firm_id === f.id); return { f, n: sumQty(fo), full: sumAmt(fo, null), pay: sumAmt(fo, f) }; }).filter(r => r.n);
     return `<div class="p-head"><div><h1>Obračun</h1><p>Za fakture i proveru preplate. Cena je ona koja je važila kad je obrok poručen.</p></div><div class="controls">${monthPick()}</div></div>
     <div class="panel">${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Firma</th><th>Plaćanje</th><th class="num">Obroka</th><th class="num">Po cenovniku</th><th class="num">Za naplatu</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${esc(r.f.name)}</td><td>${r.f.payment === 'preplata' ? 'Preplata' + (r.f.discount_pct ? ' −' + r.f.discount_pct + '%' : '') : 'Faktura'}</td><td class="num">${r.n}</td><td class="num">${rsd(r.full)}</td><td class="num"><b>${rsd(r.pay)}</b></td></tr>`).join('')}</tbody>
+      ${rows.map(r => `<tr><td>${esc(r.f.name)}</td><td>${r.f.payment === 'preplata' ? 'Preplata' + (r.f.discount_pct ? ' −' + r.f.discount_pct + '%' : '') : 'Faktura' + (r.f.payment_days ? ', ' + r.f.payment_days + ' dana' : '')}</td><td class="num">${r.n}</td><td class="num">${rsd(r.full)}</td><td class="num"><b>${rsd(r.pay)}</b></td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="2">Ukupno</td><td class="num">${rows.reduce((a, r) => a + r.n, 0)}</td><td class="num">${rsd(rows.reduce((a, r) => a + r.full, 0))}</td><td class="num">${rsd(rows.reduce((a, r) => a + r.pay, 0))}</td></tr></tfoot></table></div>`
       : '<p>U ovom mesecu nema porudžbina.</p>'}</div>`;
   }
@@ -696,7 +701,7 @@
       });
     }
     if (f.id === 'firmForm') {
-      const row = { name: v('name'), address: v('address') || null, contact: v('contact') || null, payment: v('payment'), discount_pct: Math.max(0, Math.min(50, Number(v('discount_pct')) || 0)), note: v('note') || null };
+      const row = { name: v('name'), address: v('address') || null, contact: v('contact') || null, payment: v('payment'), discount_pct: Math.max(0, Math.min(50, Number(v('discount_pct')) || 0)), payment_days: Math.max(0, Math.min(120, Math.round(Number(v('payment_days')) || 0))), note: v('note') || null };
       if (f.dataset.id) row.active = fd.get('active') === 'on';
       return act(async () => {
         const q = f.dataset.id ? sb.from('firms').update(row).eq('id', f.dataset.id) : sb.from('firms').insert(row).select().single();
