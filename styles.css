@@ -346,3 +346,10 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.95rem}
 @media (min-width:861px){.hero .wrap{grid-template-columns:1.05fr .95fr}}
 @media (min-width:861px){.slides.cutouts{max-width:min(600px,66vh)}}
 @media (max-width:860px){.slides.cutouts{max-width:320px}.today .cut,.split img.cut{max-width:300px}}
+
+/* dishes gallery (Google profile photos by the restaurant) */
+.plates{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.plates figure{margin:0}
+.plates img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r);display:block}
+.plates figcaption{margin-top:10px;font-size:.95rem;color:var(--muted);text-align:center}
+@media (max-width:860px){.plates{grid-template-columns:repeat(2,1fr);gap:12px}}
