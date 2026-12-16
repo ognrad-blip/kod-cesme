@@ -133,7 +133,7 @@
   function shell(inner, who) {
     return `<div class="demo-strip"><div class="wrap">Probna verzija portala. Podaci su primer i čuvaju se samo u ovom pregledaču.</div></div>
     <header class="p-top on-dark"><div class="wrap">
-      <a class="brand" href="#pocetna"><img src="img/logo.png" alt=""> Kod Česme <span style="opacity:.6;font-family:var(--body);font-size:.85rem">· portal za firme</span></a>
+      <a class="brand" href="#pocetna"><img src="img/logo.png" alt=""> Kod Česme <span style="opacity:.75;font-family:var(--body);font-size:.95rem;letter-spacing:.02em;text-transform:none;color:#fff">· portal za firme</span></a>
       ${who ? `<span class="who">${who}</span><button class="btn btn-ghost btn-sm" data-act="logout">Odjava</button>` : `<a class="btn btn-ghost btn-sm" href="#pocetna">Nazad na sajt</a>`}
     </div></header>${inner}`;
   }
