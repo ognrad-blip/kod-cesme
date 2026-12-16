@@ -367,3 +367,31 @@ img.ring{width:100%;max-width:300px;aspect-ratio:1;object-fit:cover;border-radiu
 .slides.rounds img.on{transform:none;animation:floaty 6s ease-in-out 1.4s infinite}
 @media (min-width:861px){.slides.rounds{max-width:min(500px,56vh)}}
 @media (max-width:860px){.slides.rounds{max-width:270px}}
+
+/* hero animation: headline line by line, ring draws, plates rotate in and out */
+.hero h1 .w{display:inline-block;overflow:hidden;vertical-align:top;padding:.14em 0 .12em;margin:-.14em 0 -.12em}
+.hero h1 .w>span{display:inline-block}
+.hero h1.split .w>span{animation:lineUp .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes lineUp{from{transform:translateY(115%)}to{transform:none}}
+.hero .lead{animation:rise .7s ease .55s both}
+.hero .cta{animation:rise .7s ease .7s both}
+.hero .hero-facts{animation:rise .7s ease .85s both}
+.slides.rounds{outline:0;animation:floaty 7s ease-in-out 2.6s infinite}
+.ring-draw{position:absolute;inset:-13px;width:calc(100% + 26px);height:calc(100% + 26px);overflow:visible;transform:rotate(-90deg);pointer-events:none}
+.ring-draw circle{fill:none;stroke:var(--brass);stroke-width:.25;stroke-dasharray:1;stroke-dashoffset:1;animation:ringDraw 1.1s cubic-bezier(.6,0,.2,1) .2s forwards}
+@keyframes ringDraw{to{stroke-dashoffset:0}}
+.slides.rounds img{transform:translateX(7%) rotate(16deg) scale(.93);transition:opacity .8s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.slides.rounds img.on{transform:none;animation:none}
+.slides.rounds img.out{opacity:0;transform:translateX(-7%) rotate(-16deg) scale(.93)}
+.slides.rounds img.first{animation:plateIn 1s cubic-bezier(.2,.7,.2,1) 1.15s both}
+@keyframes plateIn{from{opacity:0;transform:translateY(-34px) rotate(-12deg) scale(1.06)}to{opacity:1;transform:none}}
+.hero-photo figcaption{transition:opacity .35s ease;animation:rise .6s ease 1.9s both}
+.hero-photo figcaption.swap{opacity:0}
+@media (max-width:860px){
+  .ring-draw circle{animation:none;stroke-dashoffset:0}
+  .slides.rounds img.first{animation-delay:.25s;animation-duration:.8s}
+  .hero-photo figcaption{animation-delay:.7s}
+  .slides.rounds{animation-delay:1.6s}
+}
+@media (prefers-reduced-motion:reduce){.ring-draw circle{stroke-dashoffset:0}}
+.hero h1{display:block}

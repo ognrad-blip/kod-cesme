@@ -50,6 +50,19 @@
     for (let i = 1; i <= 6; i++) h += `<tr><td><b>${DAYS[i]}</b></td><td>${MENU[i].map(x => x.name).join(', ')}</td></tr>`;
     $('#weekMenu').innerHTML = h + '</tbody>';
   })();
+  (function heroIntro() {
+    const h = $('.hero h1'); if (!h) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const text = h.textContent.trim();
+    h.setAttribute('aria-label', text);
+    h.innerHTML = text.split(/\s+/).map(w => '<span class="w" aria-hidden="true"><span>' + w + '</span></span>').join(' ');
+    const tops = [];
+    $$('.w', h).forEach(w => {
+      if (!tops.includes(w.offsetTop)) tops.push(w.offsetTop);
+      w.firstChild.style.animationDelay = (0.1 + tops.indexOf(w.offsetTop) * 0.16) + 's';
+    });
+    h.classList.add('split');
+  })();
   (function heroSlides() {
     const box = $('#heroSlides'); if (!box) return;
     const imgs = $$('img', box), cap = $('#heroCap');
@@ -58,10 +71,14 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setInterval(() => {
       if (document.hidden) return;
-      imgs[i].classList.remove('on');
+      const prev = imgs[i];
+      prev.classList.remove('on', 'first');
+      prev.classList.add('out');
+      setTimeout(() => prev.classList.remove('out'), 1300);
       i = (i + 1) % imgs.length;
       imgs[i].classList.add('on');
-      cap.textContent = names[i];
+      cap.classList.add('swap');
+      setTimeout(() => { cap.textContent = names[i]; cap.classList.remove('swap'); }, 350);
     }, 4000);
   })();
   $('#menuBtn').addEventListener('click', e => {
