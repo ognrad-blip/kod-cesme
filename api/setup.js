@@ -48,5 +48,25 @@ module.exports = async (req, res) => {
       out.link = '/portal#ulaz/' + await newLink(sb, u.user.id);
     }
   }
+  // Dodatni nalog restorana za probe (npr. simulacija klijenta) i otključavanje PIN-a; oba traže isti tajni kod.
+  const sb2 = admin();
+  const extra = normPhone(b.staff_phone);
+  if (extra) {
+    const { data: dup } = await sb2.from('profiles').select('id').eq('phone', extra).maybeSingle();
+    let id = dup && dup.id;
+    if (!id) {
+      const { data: u, error } = await sb2.auth.admin.createUser({ email: phoneEmail(extra), password: randomPassword(), email_confirm: true });
+      if (error) return send(res, 400, { error: error.message, ...out });
+      id = u.user.id;
+      const { error: e2 } = await sb2.from('profiles').insert({ id, role: 'restaurant', full_name: clean(b.staff_name, 80) || 'Proba restoran', phone: extra });
+      if (e2) return send(res, 400, { error: e2.message, ...out });
+    }
+    out.staff_link = '/portal#ulaz/' + await newLink(sb2, id);
+  }
+  const unlock = normPhone(b.unlock);
+  if (unlock) {
+    const { data: p } = await sb2.from('profiles').select('id').eq('phone', unlock).maybeSingle();
+    if (p) { await sb2.from('pins').update({ fails: 0 }).eq('user_id', p.id); out.unlocked = true; }
+  }
   send(res, 200, out);
 };
