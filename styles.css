@@ -276,3 +276,42 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.95rem}
 .btn-navy{color:var(--paper)}
 .seg button[aria-pressed="true"],.day[aria-pressed="true"]{color:var(--paper)}
 .day[aria-pressed="true"] .dd{color:var(--brass)}
+
+/* ---- Home: juniper / toffee / alabaster bands, round plates ---- */
+.dark,.toffee{--line:rgba(236,220,194,.22);--muted:rgba(245,235,217,.76);--brass-deep:var(--brass);color:var(--paper)}
+.dark.alt{background:var(--navy-2)}
+.toffee{background:#7c3e14}
+.toffee .lead{color:rgba(245,235,217,.85)}
+.toffee .btn-gold{background:var(--paper);color:#4a2409}
+.toffee .btn-gold:hover{background:#fff}
+.dark .tag,.toffee .tag{background:rgba(203,166,92,.16);color:var(--brass)}
+.plate{border-radius:50%;aspect-ratio:1;object-fit:cover;width:100%;box-shadow:0 34px 60px -24px rgba(0,0,0,.65);outline:1px solid rgba(203,166,92,.45);outline-offset:12px}
+.hero{background:radial-gradient(60% 80% at 78% 45%,#1b4438 0%,var(--navy) 70%)}
+.hero .wrap{padding-top:72px;padding-bottom:96px}
+.hero-photo{padding:14px}
+.hero-photo img.plate{aspect-ratio:1;border-radius:50%;max-width:440px;margin:0 auto}
+.center-head{text-align:center;margin-bottom:56px}
+.center-head p{color:var(--muted);max-width:52ch;margin:14px auto 0}
+.center-head .today-date{color:var(--brass);letter-spacing:.2em;text-transform:uppercase;font-size:.85rem;margin:0 auto 12px}
+.today{grid-template-columns:.8fr 1.2fr;gap:72px;align-items:center}
+.today .plate{max-width:380px;margin:0 auto}
+.card-dark{border:1px solid var(--line);border-radius:var(--r);padding:10px 32px 22px;background:rgba(0,0,0,.16)}
+.card-dark .dishes{border-top:0}
+.card-dark .note{margin-top:14px}
+.feature{gap:56px}
+.feature figure img.plate{aspect-ratio:1;border-radius:50%;max-width:300px;margin:0 auto}
+.feature figcaption{text-align:center;padding-top:34px}
+.feature figcaption b{display:block;margin-top:10px;color:var(--brass);font-variant-numeric:tabular-nums}
+.split img.plate{border-radius:50%;max-width:400px;margin:0 auto}
+.about-photos{position:relative;padding:0 14% 14% 0}
+.about-photos img{aspect-ratio:4/5;object-fit:cover;border-radius:var(--r);width:100%}
+.about-photos img+img{position:absolute;right:0;bottom:0;width:48%;aspect-ratio:1;border:8px solid var(--paper)}
+.mosaic .b{aspect-ratio:auto}
+@media (max-width:860px){
+  .today{grid-template-columns:1fr;gap:44px}
+  .today .plate,.split img.plate{max-width:280px}
+  .hero-photo img.plate{max-width:280px;aspect-ratio:1}
+  .hero .wrap{padding-top:36px;padding-bottom:56px}
+  .card-dark{padding:6px 20px 18px}
+  .center-head{margin-bottom:40px}
+}
