@@ -304,6 +304,7 @@ def pocetna():
       <div class="about-photos">
         {ceka('uspravna fotografija česme ili kamenog zida', 'foto f1', 'div')}
         {ceka('kuvar Bojan u kuhinji', 'foto f2', 'div')}
+        {'' if not LIVE else pic('g-hleb-predjela', 'Sto u restoranu sa domaćim hlebom i toplim predjelima', '(max-width:860px) 80vw, 380px') + pic('k-lepinja', 'Komplet lepinja', '200px')}
       </div>
       <div>
         <h2>Kamen, drvo i kuhinja koja ne žuri</h2>
@@ -493,7 +494,7 @@ def ketering():
       <div>
         <h2 class="h-sec">Meni ove nedelje</h2>
         {ceka('pravi nedeljni meni keteringa (jela po danima). Primer koji je ovde stajao je uklonjen.', 'blok', 'div')}
-        <p class="note">Dok nedeljni meni ne bude ovde, pošaljite upit i dobićete ga uz ponudu.</p>
+        <p class="lead">Nedeljni meni šaljemo uz ponudu. Pošaljite upit ispod ili pozovite <a href="tel:{TEL}">{TEL_TXT}</a>.</p>
       </div>
     </div>
   </section>
