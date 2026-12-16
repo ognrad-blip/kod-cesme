@@ -395,3 +395,13 @@ img.ring{width:100%;max-width:300px;aspect-ratio:1;object-fit:cover;border-radiu
 }
 @media (prefers-reduced-motion:reduce){.ring-draw circle{stroke-dashoffset:0}}
 .hero h1{display:block}
+
+/* 3D motion for cut-out plates: idle sway, follows the pointer on hover */
+.today,.feature figure,.split{perspective:1100px}
+img.cut{animation:sway3d 8s ease-in-out infinite;will-change:transform;backface-visibility:hidden}
+.feature figure:nth-child(odd) img.cut{animation-delay:-4s}
+@keyframes sway3d{
+  0%,100%{transform:rotateX(9deg) rotateY(-14deg) translateY(0)}
+  50%{transform:rotateX(-5deg) rotateY(14deg) translateY(-12px)}
+}
+img.cut.tilting{animation:none;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.05);transition:transform .18s ease-out;filter:drop-shadow(var(--sx,0px) calc(28px + var(--sy,0px)) 26px rgba(0,0,0,.5))}

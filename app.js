@@ -50,6 +50,24 @@
     for (let i = 1; i <= 6; i++) h += `<tr><td><b>${DAYS[i]}</b></td><td>${MENU[i].map(x => x.name).join(', ')}</td></tr>`;
     $('#weekMenu').innerHTML = h + '</tbody>';
   })();
+  (function plateTilt() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    $$('img.cut').forEach(img => {
+      const zone = img.closest('figure, .today, .split') || img;
+      zone.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch') return;
+        const r = img.getBoundingClientRect();
+        const x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2)));
+        const y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (r.height / 2)));
+        img.style.setProperty('--ry', (x * 22).toFixed(1) + 'deg');
+        img.style.setProperty('--rx', (-y * 18).toFixed(1) + 'deg');
+        img.style.setProperty('--sx', (-x * 22).toFixed(0) + 'px');
+        img.style.setProperty('--sy', (-y * 14).toFixed(0) + 'px');
+        img.classList.add('tilting');
+      });
+      zone.addEventListener('pointerleave', () => img.classList.remove('tilting'));
+    });
+  })();
   (function heroIntro() {
     const h = $('.hero h1'); if (!h) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -66,7 +84,7 @@
   (function heroSlides() {
     const box = $('#heroSlides'); if (!box) return;
     const imgs = $$('img', box), cap = $('#heroCap');
-    const names = ['Mesna plata', 'Zlatiborski rol', 'Ćevapi u kajmaku', 'Brusketi', 'Topla pogača', 'Domaći hleb i predjela'];
+    const names = ['Mesna plata', 'Zlatiborski rol', 'Ćevapi u kajmaku', 'Brusketi', 'Komplet lepinja', 'Domaći hleb i predjela'];
     let i = 0;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setInterval(() => {
