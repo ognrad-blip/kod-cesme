@@ -321,3 +321,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.95rem}
   .hero .wrap{width:100%}
   .hero-photo img.plate{max-width:min(520px,58vh)}
 }
+
+/* hero slideshow inside the round plate */
+.hero-photo{display:grid;justify-items:center;gap:30px}
+.slides{position:relative;overflow:hidden;max-width:440px;animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s ease;animation:none;border-radius:0;aspect-ratio:auto}
+.slides img.on{opacity:1}
+.hero-photo figcaption{position:static;background:none;padding:0;font-family:var(--display);font-size:1.15rem;letter-spacing:.18em;text-transform:uppercase;color:var(--brass);text-align:center;min-height:1.6em}
+@media (min-width:861px){.slides{max-width:min(520px,58vh)}}
+@media (max-width:860px){.slides{max-width:280px}.hero-photo{gap:22px}}
+.slides{width:100%}

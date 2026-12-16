@@ -50,6 +50,20 @@
     for (let i = 1; i <= 6; i++) h += `<tr><td><b>${DAYS[i]}</b></td><td>${MENU[i].map(x => x.name).join(', ')}</td></tr>`;
     $('#weekMenu').innerHTML = h + '</tbody>';
   })();
+  (function heroSlides() {
+    const box = $('#heroSlides'); if (!box) return;
+    const imgs = $$('img', box), cap = $('#heroCap');
+    const names = ['Zlatiborski rol', 'Pileći medaljoni', 'File pastrmke na žaru', 'Fini kolač sa jabukama', 'Domaći čizkejk'];
+    let i = 0;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setInterval(() => {
+      if (document.hidden) return;
+      imgs[i].classList.remove('on');
+      i = (i + 1) % imgs.length;
+      imgs[i].classList.add('on');
+      cap.textContent = names[i];
+    }, 4000);
+  })();
   $('#menuBtn').addEventListener('click', e => {
     const open = $('#nav').classList.toggle('open');
     e.currentTarget.setAttribute('aria-expanded', open);
