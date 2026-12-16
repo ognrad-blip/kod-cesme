@@ -208,7 +208,7 @@ def pocetna():
   <div class="hero on-dark">
     <div class="wrap">
       <div>
-        <h1>Domaća kuhinja kod Užica, sveže svakog dana</h1>
+        <h1 class="split" aria-label="Domaća kuhinja kod Užica, sveže svakog dana"><span class="w" aria-hidden="true"><span>Domaća</span></span> <span class="w" aria-hidden="true"><span>kuhinja</span></span> <span class="w" aria-hidden="true"><span>kod</span></span> <span class="w" aria-hidden="true"><span>Užica,</span></span> <span class="w" aria-hidden="true"><span>sveže</span></span> <span class="w" aria-hidden="true"><span>svakog</span></span> <span class="w" aria-hidden="true"><span>dana</span></span></h1>
         <p class="lead">Restoran na Beloj Zemlji. Kuvamo onako kako se kuva kod kuće, a jela sa našeg jelovnika dostavljamo od Užica do Sušice.</p>
         <div class="cta">
           <a class="btn btn-gold" href="#rezervacija">Rezervišite sto</a>

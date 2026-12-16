@@ -77,15 +77,11 @@
   })();
   (function heroIntro() {
     const h = $('.hero h1'); if (!h || reduced) return;
-    const text = h.textContent.trim();
-    h.setAttribute('aria-label', text);
-    h.innerHTML = text.split(/\s+/).map(w => '<span class="w" aria-hidden="true"><span>' + w + '</span></span>').join(' ');
     const tops = [];
     $$('.w', h).forEach(w => {
       if (!tops.includes(w.offsetTop)) tops.push(w.offsetTop);
       w.firstChild.style.animationDelay = (0.1 + tops.indexOf(w.offsetTop) * 0.16) + 's';
     });
-    h.classList.add('split');
   })();
   (function heroSlides() {
     const box = $('#heroSlides'); if (!box || reduced) return;
