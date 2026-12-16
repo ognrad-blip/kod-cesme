@@ -98,6 +98,11 @@ if __name__ == '__main__':
     cutout('cut-rol.webp', 'tanjir-rol')
     cutout('cut-kolac.png', 'tanjir-kolac')
     cutout('cut-pastrmka.png', 'tanjir-pastrmka', fill=0.8)
+    # male slike gostiju uz recenzije (sa Google profila)
+    rec = os.path.join(SRC, 'rec')
+    if os.path.isdir(rec):
+        for f in sorted(os.listdir(rec)):
+            photo(os.path.join('rec', f), 'rec-' + f[:-4], 1, widths=(124,), q=82)
     # siroka pozadina
     photo('zdravica.jpg', 'zdravica', 16 / 11, 0.42, widths=(800, 1600), q=58)
     # logo i favicon

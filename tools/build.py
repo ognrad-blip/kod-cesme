@@ -16,6 +16,31 @@ TEL, TEL_TXT = '+38163457966', '063 457 966'
 MAIL = 'restorankodcesme@gmail.com'
 MAPS = 'https://maps.app.goo.gl/VH5N378zyH3riDam6'
 LAT, LNG = 43.8293121, 19.8031832
+INSTA = 'https://www.instagram.com/kodcesme_restaurant/'
+
+# Recenzije sa Google profila (stanje 16. 12. 2026: ocena 4,9 od 97). Tekst je kako su ga gosti napisali;
+# kod Predraga je izvod. Slike su one koje je taj gost postavio uz recenziju.
+RECENZIJE = [
+    ('Predrag M.', 'Svratili smo sasvim slučajno, jako prijatno smo dočekani, ambijent je ušuškan i opušten, hrana fantastična, cene realne. […] Sada znam gde da svraćam na putu za Zlatibor ili Crnu Goru! Pozdrav iz Novog Sada.', ['predrag-1', 'predrag-2', 'predrag-3']),
+    ('Jelena C.', 'Prelep restoran, divna hrana (samo mrvicu cimeta u kolač sa jabukama), pristupačne cene, usluga presavršena... Za svaku preporuku.', ['jelena-1', 'jelena-2']),
+    ('Ana P.', 'Preporuka od srca da svratite i uživate u fenomenalnoj usluzi, preukusnom jelu i u prelepom ambijentu. Sve, od čorbice, preko mesa i salate do kafe za čistu desetku.', []),
+    ('Ivan Lj.', 'Lep mali restoran sa odlicnom hranom. Osoblje izuzetno ljubazno. Cene vise nego povoljne. Vredi posetiti.', ['ivan-1', 'ivan-2']),
+    ('Branka R.', 'Sve je savrseno, od hrane preko usluge do prave domacinske atmosfere. Tri sata nam proletelo, izasli siti i veseli.', ['branka-1']),
+    ('Marija R.', 'Sve pohvale za vlasnike, izuzetno su ljubazni i prijatni. Hrana je veoma ukusna, lokal lepo uređen, a atmosfera mirna i prijatna za uživanje. Rado ćemo ponovo doći.', []),
+    ('Ivana T.', 'Prijatna atmosfera, preukusna hrana, veoma uslužno i prijatno osoblje. Sve preporuke. Sigurno cemo opet doći.', ['ivana-1', 'ivana-2']),
+    ('Tamara', 'Ako tražite mir, dobru klopu i lepo mesto za predah, 10/10 preporuka!', ['tamara-1', 'tamara-2']),
+    ('K. K.', 'Malo je reći fenomenalno. Vredi svakog sekunda provedenog. Profesionalni, uslužni, ljubazni, pozitivni, hrana je izuzetno ukusna. Obavezno probati zlatiborski rol. Cene su pristupačne.', []),
+]
+
+
+def recenzije():
+    out = []
+    for name, text, imgs in RECENZIJE:
+        ph = ''
+        if imgs:
+            ph = '<div class="rec-foto">' + ''.join(pic('rec-' + i, 'Fotografija gosta uz recenziju', '84px') for i in imgs) + '</div>'
+        out.append(f'<figure class="rec"><span class="zvezde" aria-label="5 od 5 zvezdica" role="img">★★★★★</span><blockquote>{text}</blockquote>{ph}<figcaption>{name}</figcaption></figure>')
+    return '\n        '.join(out)
 
 
 def pic(name, alt, sizes, cls='', lazy=True, extra=''):
@@ -96,7 +121,7 @@ FOOTER = f'''<footer class="foot-bar on-dark">
   <div class="wrap">
     <a class="brand" href="/"><img src="/img/logo-96.webp" width="40" height="40" alt="" loading="lazy"> Kod Česme</a>
     <p>Stari put 72A, Bela Zemlja, 31000 Užice · <a href="tel:{TEL}">{TEL_TXT}</a></p>
-    <nav aria-label="Donja navigacija"><a href="/jelovnik">Jelovnik</a><a href="/ketering">Ketering za firme</a><a href="/#rezervacija">Rezervacija</a><a href="/#kontakt">Kontakt</a><a href="/#portal">Prijava za firme</a></nav>
+    <nav aria-label="Donja navigacija"><a href="/jelovnik">Jelovnik</a><a href="/ketering">Ketering za firme</a><a href="/#rezervacija">Rezervacija</a><a href="/#kontakt">Kontakt</a><a href="/#portal">Prijava za firme</a><a href="{INSTA}" target="_blank" rel="noopener">Instagram</a></nav>
     <p class="copy">© {datetime.date.today().year} Restoran Kod Česme</p>
   </div>
 </footer>
@@ -191,7 +216,7 @@ def pocetna():
         '@context': 'https://schema.org', '@type': 'Restaurant', 'name': 'Restoran Kod Česme', 'url': SITE + '/',
         'image': [SITE + '/og.jpg', SITE + '/img/k-mesna-plata-608.webp'], 'logo': SITE + '/icon-512.png',
         'servesCuisine': 'Srpska domaća kuhinja', 'priceRange': '250–1.800 RSD',
-        'hasMenu': SITE + '/jelovnik', 'acceptsReservations': True, 'hasMap': MAPS,
+        'hasMenu': SITE + '/jelovnik', 'acceptsReservations': True, 'hasMap': MAPS, 'sameAs': [INSTA],
         'address': {'@type': 'PostalAddress', 'streetAddress': 'Stari put 72A', 'addressLocality': 'Drijetanj, Užice', 'postalCode': '31000', 'addressCountry': 'RS'},
         'geo': {'@type': 'GeoCoordinates', 'latitude': LAT, 'longitude': LNG},
         'telephone': TEL, 'email': MAIL,
@@ -312,18 +337,19 @@ def pocetna():
     </div>
   </section>
 
-  <section class="stone dokaz" id="gosti" data-ceka>
+  <section class="stone dokaz" id="gosti">
     <div class="wrap">
       <div class="dokaz-head">
-        <h2>Šta kažu gosti</h2>
-        <div class="ocena">{ceka('Google ocena i broj recenzija, kad potvrdite da ih upišem', '', 'div')}</div>
+        <div><h2>Šta kažu gosti</h2><p class="dokaz-sub">Recenzije sa našeg Google profila, onako kako su ih gosti napisali.</p></div>
+        <a class="ocena" href="{MAPS}" target="_blank" rel="noopener" aria-label="Ocena 4,9 od 5 na osnovu 97 recenzija na Google-u">
+          <b>4,9</b>
+          <span><span class="zvezde" aria-hidden="true">★★★★★</span><small>97 recenzija na Google-u</small></span>
+        </a>
       </div>
       <div class="recenzije">
-        {ceka('prva recenzija gosta (tekst i ime kako piše na Google-u)', 'rec', 'div')}
-        {ceka('druga recenzija gosta', 'rec', 'div')}
-        {ceka('treća recenzija gosta', 'rec', 'div')}
+        {recenzije()}
       </div>
-      <p class="dokaz-links"><a class="btn btn-line" href="{MAPS}" target="_blank" rel="noopener">Naš profil na Google mapama</a> {ceka('Instagram link', 'inline', 'span')}</p>
+      <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Sve recenzije na Google-u</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
     </div>
   </section>
 
@@ -362,6 +388,7 @@ def pocetna():
           <div><dt>Adresa</dt><dd>Stari put 72A, Bela Zemlja<br>Drijetanj, 31000 Užice<br><a href="{MAPS}" target="_blank" rel="noopener">Otvori u Google mapama</a></dd></div>
           <div><dt>Telefon</dt><dd><a href="tel:{TEL}">{TEL_TXT}</a></dd></div>
           <div><dt>Mejl</dt><dd><a href="mailto:{MAIL}">{MAIL}</a></dd></div>
+          <div><dt>Instagram</dt><dd><a href="{INSTA}" target="_blank" rel="noopener">@kodcesme_restaurant</a></dd></div>
           <div><dt>Radno vreme</dt><dd>{HOURS}</dd></div>
         </dl>
       </div>

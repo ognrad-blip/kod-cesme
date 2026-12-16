@@ -630,3 +630,21 @@ div[id].menu-sec{scroll-margin-top:150px}
 .two .ceka.blok{min-height:120px;display:grid;place-items:center;text-align:center}
 .two .note{margin-top:12px;font-size:.95rem}
 @media (max-width:520px){.upit-extra{grid-template-columns:1fr}}
+
+/* recenzije sa Google profila */
+.dokaz-head{align-items:end}
+.dokaz-sub{color:var(--muted);margin-top:10px;max-width:46ch}
+a.ocena{display:flex;align-items:center;gap:16px;text-decoration:none;color:var(--ink)}
+a.ocena b{font-family:var(--display);font-weight:600;font-size:clamp(3rem,6vw,4.2rem);line-height:.9}
+a.ocena small{display:block;font-size:1rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.zvezde{color:#a8741a;letter-spacing:.14em;font-size:1.15rem;line-height:1}
+.recenzije{display:block;columns:3;column-gap:22px}
+.recenzije .rec{display:block;min-height:0;text-align:left;break-inside:avoid;margin:0 0 22px;padding:24px 26px 22px;background:#fcf7ec;border:1px solid var(--line);border-radius:var(--r)}
+.rec blockquote{margin:12px 0 0;font-size:1.08rem;line-height:1.5}
+.rec figcaption{margin-top:14px;font-family:var(--display);font-weight:700;font-size:1.15rem;color:var(--brass-deep)}
+.rec-foto{display:flex;justify-content:flex-start;gap:8px;margin-top:16px}
+.rec figcaption,.rec blockquote{text-align:left}
+.rec-foto img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.dokaz-links{margin-top:18px}
+@media (max-width:980px){.recenzije{columns:2}}
+@media (max-width:620px){.recenzije{columns:1}.rec-foto img{width:76px;height:76px}}
