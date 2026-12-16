@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
       const r = await linkRow(sb, clean((req.query || {}).t, 64));
       if (!r) return send(res, 404, { error: BAD_LINK });
       const { data: f } = r.p.firm_id ? await sb.from('firms').select('name').eq('id', r.p.firm_id).maybeSingle() : { data: null };
-      return send(res, 200, { name: r.p.full_name, firm: f ? f.name : 'Restoran Kod Česme' });
+      return send(res, 200, { name: r.p.full_name, firm: f ? f.name : 'Restoran Kod Česme', staff: !r.p.firm_id });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Nepodržano.' });
     const b = body(req);

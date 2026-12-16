@@ -206,7 +206,7 @@
     P.innerHTML = shell(`<div class="login">
       ${err ? `<h1>Link ne važi</h1><p class="lead">${esc(err)}</p><p style="margin-top:20px"><a class="btn btn-navy" href="/portal">Prijava brojem i PIN-om</a></p>`
       : `<h1>Zdravo, ${esc(info.name.split(' ')[0])}!</h1>
-      <p class="lead">Ovde poručujete ručak iz restorana Kod Česme za firmu <b>${esc(info.firm)}</b>${/\.$/.test(info.firm) ? '' : '.'} Izaberite PIN od 4 cifre i to je sve: ostajete prijavljeni na ovom telefonu.</p>
+      <p class="lead">${info.staff ? 'Ovo je ulaz u portal restorana: kuhinja, meni, firme i obračun.' : `Ovde poručujete ručak iz restorana Kod Česme za firmu <b>${esc(info.firm)}</b>${/\.$/.test(info.firm) ? '' : '.'}`} Izaberite PIN od 4 cifre i to je sve: ostajete prijavljeni na ovom uređaju.</p>
       <form class="p-form" id="pinForm">
         <label>Novi PIN (4 cifre)<input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required placeholder="••••"></label>
         <label>Ponovite PIN<input name="pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required placeholder="••••"></label>
@@ -369,7 +369,7 @@
         <td>${p.role === 'admin' ? 'Administrator' : 'Zaposleni'}${p.active ? '' : ' · ugašen'}</td>
         <td>${p.allergy_done ? (algBadge(p) || '<span class="note">nema</span>') : '<span class="note">nije popunio</span>'}</td>
         <td>${pinState(p)}</td>
-        <td class="num nowrap">${p.active ? `<button class="linkbtn plain" data-act="alg-edit" data-person="${p.id}">Alergeni</button>${p.phone ? `<button class="linkbtn plain" data-act="relink" data-person="${p.id}">Novi link</button>` : ''}${p.id !== me.id ? `<button class="linkbtn" data-act="deactivate" data-person="${p.id}">Ugasi</button>` : ''}` : `<button class="linkbtn plain" data-act="activate" data-person="${p.id}">Vrati</button>`}</td></tr>
+        <td class="num nowrap">${p.active ? `<button class="linkbtn plain" data-act="alg-edit" data-person="${p.id}">Alergeni</button>${p.phone ? `<button class="linkbtn plain" data-act="relink" data-person="${p.id}">Novi link</button>` : ''}${p.id !== me.id ? `<button class="linkbtn" data-act="deactivate" data-person="${p.id}">Ugasi</button>` : ''}` : `<button class="linkbtn plain" data-act="activate" data-person="${p.id}">Vrati</button>${me.role === 'restaurant' ? `<button class="linkbtn" data-act="delete" data-person="${p.id}">Obriši zauvek</button>` : ''}`}</td></tr>
         ${st.open['alg-' + p.id] ? `<tr><td colspan="6">${allergyForm(p, 'algForm-' + p.id, '')}</td></tr>` : ''}`).join('')}
       </tbody></table></div>` : '<p class="note" style="margin-top:8px">Još nema nikoga.</p>'}
     </div>`;
@@ -607,6 +607,11 @@
       const p = personById(t.dataset.person);
       if (!confirm('Ugasiti nalog: ' + p.full_name + '? Više ne može da se prijavi, a njegovi obroci od sutra se brišu.')) return;
       return act(() => api('nalog', { action: 'deactivate', person_id: p.id }), 'Nalog je ugašen.');
+    }
+    if (a === 'delete') {
+      const p = personById(t.dataset.person);
+      if (!confirm('Obrisati zauvek: ' + p.full_name + '? Brišu se i svi njegovi obroci, i u obračunu. Ovo ne može da se vrati.')) return;
+      return act(() => api('nalog', { action: 'delete', person_id: p.id }), 'Obrisano.');
     }
     if (a === 'activate') return act(() => api('nalog', { action: 'activate', person_id: t.dataset.person }), 'Nalog je ponovo aktivan.');
     if (a === 'invite-toggle') return act(() => rpc('set_invite_open', { p_open: !firm.invite_open }));

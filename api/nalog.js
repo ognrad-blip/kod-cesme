@@ -3,6 +3,7 @@
 //  link        { person_id }                         -> { token }        (novi lični link; otključava zaključan PIN)
 //  deactivate  { person_id }                         -> nalog ugašen, buduće porudžbine obrisane
 //  activate    { person_id }
+//  delete      { person_id }   samo restoran, samo ugašen nalog
 const { admin, normPhone, phoneEmail, send, caller, body, clean, randomPassword, newLink } = require('./_lib');
 
 module.exports = async (req, res) => {
@@ -46,6 +47,12 @@ module.exports = async (req, res) => {
       await sb.from('access_links').delete().eq('user_id', p.id);
       const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
       await sb.from('orders').delete().eq('employee_id', p.id).gte('day', tomorrow);
+      return send(res, 200, { ok: true });
+    }
+    if (b.action === 'delete') {   // samo restoran, samo ugašen nalog: briše osobu i njene porudžbine zauvek
+      if (me.role !== 'restaurant' || p.active || p.id === me.id) return send(res, 400, { error: 'Prvo ugasite nalog, pa ga onda obrišite.' });
+      const { error } = await sb.auth.admin.deleteUser(p.id);
+      if (error) return send(res, 400, { error: error.message });
       return send(res, 200, { ok: true });
     }
     if (b.action === 'activate') {
