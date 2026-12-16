@@ -1,10 +1,11 @@
-/* Kod Česme: sajt + portal za firme (prototip, podaci se čuvaju samo u ovom pregledaču) */
+/* Kod Česme: javni sajt (sve stranice) + portal za firme (samo početna; prototip, podaci se čuvaju u pregledaču) */
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const rsd = n => n.toLocaleString('sr-Latn-RS') + ' RSD';
+  const num = n => n.toLocaleString('sr-Latn-RS');
   const DAYS = ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Petak', 'Subota'];
   const DSHORT = ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub'];
   const MONTHS = ['januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'];
@@ -12,48 +13,44 @@
   const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const longDate = d => DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const now = new Date();
 
-  /* ---------- Nedeljni meni (primer) ---------- */
-  const D = (id, name, desc, price, tags) => ({ id, name, desc, price, tags: tags || [] });
-  const MENU = {
-    1: [D('pas', 'Pasulj sa kobasicom', 'Kuvan na tihoj vatri, domaća kobasica', 690), D('med', 'Pileći medaljoni', 'U sosu od pršute i pečuraka, pire', 790, ['rec']), D('pap', 'Punjene paprike', 'Mleveno meso i pirinač, paradajz sos', 720), D('pre', 'Prebranac', 'Zapečen pasulj sa lukom', 590, ['posno'])],
-    2: [D('sar', 'Sarma', 'Kiseli kupus, mešano meso, suva rebra', 750, ['rec']), D('cev', 'Ćevapi u kajmak sosu', 'Sa pečenim krompirom', 820), D('ppa', 'Pileći paprikaš', 'Sa noklicama', 690), D('djv', 'Đuveč sa povrćem', 'Paprika, patlidžan, tikvica, pirinač', 590, ['posno'])],
-    3: [D('gul', 'Goveđi gulaš', 'Sa pire krompirom', 820), D('rol', 'Zlatiborski rol', 'Vešalica u sosu od kajmaka, pire', 890, ['rec']), D('mus', 'Musaka od krompira', 'Zapečena, sa kiselim mlekom', 690), D('psr', 'Posna sarma', 'Sa pirinčem i orasima', 620, ['posno'])],
-    4: [D('pod', 'Podvarak sa svinjetinom', 'Kupus iz rerne, pečenje', 760), D('bat', 'Pileći batak iz rerne', 'Sa mladim krompirom', 720), D('gra', 'Grašak sa junetinom', 'Šargarepa, mirođija', 740), D('kro', 'Krompir paprikaš', 'Posan, sa dimljenom paprikom', 560, ['posno'])],
-    5: [D('pst', 'Pastrmka na žaru', 'Blitva sa krompirom, limun', 890, ['posno', 'rec']), D('svk', 'Svadbarski kupus', 'Tri vrste mesa, zemljani lonac', 790), D('cuf', 'Ćufte u paradajz sosu', 'Sa pire krompirom', 720), D('pre', 'Prebranac', 'Zapečen pasulj sa lukom', 590, ['posno'])],
-    6: [D('tel', 'Teleća čorba i pita', 'Čorba, parče domaće pite sa sirom', 690), D('ros', 'Mešano meso sa roštilja', 'Ćevapi, kobasica, pileći file', 920, ['rec']), D('fil', 'Pileći file na žaru', 'Grilovano povrće', 760), D('ppp', 'Posne punjene paprike', 'Pirinač i povrće', 590, ['posno'])]
-  };
-  const menuFor = d => MENU[d.getDay()] || [];
-  const tagHtml = t => t.map(x => x === 'posno' ? '<span class="tag">Posno</span>' : '<span class="tag rec">Preporuka</span>').join('');
+  /* ---------- Podešavanja koja se popunjavaju kad stignu podaci ---------- */
+  /* Dnevni meni restorana za početnu ("Danas kuvamo"). Ključ je dan u nedelji (1 = ponedeljak ... 6 = subota).
+     Primer jednog dana:  1: [{ n: 'Naziv jela', d: 'Kratak opis', p: 690 }, ...]
+     Dok je prazno, na početnoj stoji listić "Iz našeg jelovnika". */
+  const DNEVNI = {};
+  /* Ključ servisa za slanje formi (Web3Forms). Dok je prazan, forma otvara mejl program posetioca sa popunjenom porukom. */
+  const FORM_KEY = '';
+  const MAIL = 'restorankodcesme@gmail.com';
+
+  /* stari linkovi #meni i #ketering vode na nove adrese */
+  const OLD = { '#meni': '/jelovnik', '#ketering': '/ketering' };
+  if (OLD[location.hash] && location.pathname === '/') { location.replace(OLD[location.hash]); return; }
 
   /* ---------- Javni sajt ---------- */
-  const now = new Date();
-  $('#year').textContent = now.getFullYear();
   (function openNow() {
+    const el = $('#openNow'); if (!el) return;
     const h = { 0: null, 1: [8, 21], 2: [8, 21], 3: [8, 21], 4: [8, 21], 5: [8, 22], 6: [9, 22] }[now.getDay()];
     const t = now.getHours() + now.getMinutes() / 60;
     let txt;
     if (!h) txt = 'Nedeljom ne radimo';
     else if (t >= h[0] && t < h[1]) txt = '<b>Otvoreno</b> danas do ' + h[1] + ':00';
     else txt = 'Danas radimo ' + String(h[0]).padStart(2, '0') + ':00–' + h[1] + ':00';
-    $('#openNow').innerHTML = txt;
+    el.innerHTML = txt;
   })();
   (function today() {
-    $('#todayDate').textContent = longDate(now);
-    const m = menuFor(now);
-    $('#todayList').innerHTML = m.length
-      ? m.map(x => `<li><span class="n">${x.name}${tagHtml(x.tags)}</span><span class="d">${x.desc}</span><span class="p">${rsd(x.price)}</span></li>`).join('')
-      : '<li><span class="n">Nedeljom ne radimo</span><span class="d">Vidimo se u ponedeljak od 08:00.</span></li>';
-  })();
-  (function weekMenu() {
-    let h = '<thead><tr><th>Dan</th><th>Jela</th></tr></thead><tbody>';
-    for (let i = 1; i <= 6; i++) h += `<tr><td><b>${DAYS[i]}</b></td><td>${MENU[i].map(x => x.name).join(', ')}</td></tr>`;
-    $('#weekMenu').innerHTML = h + '</tbody>';
+    const list = $('#todayList'), m = DNEVNI[now.getDay()];
+    if (!list || !m || !m.length) return;
+    $('#todayTitle').textContent = 'Danas kuvamo';
+    const d = $('#todayDate'); d.textContent = longDate(now); d.hidden = false;
+    list.innerHTML = m.map(x => `<li><span class="n">${esc(x.n)}</span>${x.d ? `<span class="d">${esc(x.d)}</span>` : ''}<span class="p">${num(x.p)}</span></li>`).join('');
   })();
   (function plateTilt() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduced) return;
     $$('img.cut').forEach(img => {
-      const zone = img.closest('figure, .today, .split') || img;
+      const zone = img.closest('figure, .split') || img;
       zone.addEventListener('pointermove', e => {
         if (e.pointerType === 'touch') return;
         const r = img.getBoundingClientRect();
@@ -68,28 +65,18 @@
       zone.addEventListener('pointerleave', () => img.classList.remove('tilting'));
     });
   })();
-  (function trpezaReel() {
-    const sec = $('#trpeza'); if (!sec) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const figs = $$('.plates figure', sec); if (figs.length < 6) return;
-    const reel = document.createElement('div'); reel.className = 'reel'; reel.setAttribute('aria-hidden', 'true');
-    const cols = [[], [], []];
-    figs.forEach((f, k) => cols[k % 3].push(f));
-    const fill = (track, list) => { for (let n = 0; n < 2; n++) list.forEach(f => { const c = f.cloneNode(true); $('img', c).loading = 'eager'; track.appendChild(c); }); };
-    cols.forEach(list => {
-      const col = document.createElement('div'); col.className = 'reel-col';
-      const track = document.createElement('div'); track.className = 'reel-track';
-      fill(track, list.length < 4 ? list.concat(list) : list);
-      col.appendChild(track); reel.appendChild(col);
-    });
-    const row = document.createElement('div'); row.className = 'reel-row';
-    fill(row, figs); reel.appendChild(row);
-    $('.wrap', sec).appendChild(reel);
-    sec.classList.add('reel-on');
+  (function reveal() {
+    const els = $$('.reveal');
+    if (!els.length || reduced || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('anim');
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting && e.boundingClientRect.top > 0) return;
+      e.target.classList.add('in'); io.unobserve(e.target);
+    }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach((el, i) => { el.style.transitionDelay = (i % 4) * 90 + 'ms'; io.observe(el); });
   })();
   (function heroIntro() {
-    const h = $('.hero h1'); if (!h) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const h = $('.hero h1'); if (!h || reduced) return;
     const text = h.textContent.trim();
     h.setAttribute('aria-label', text);
     h.innerHTML = text.split(/\s+/).map(w => '<span class="w" aria-hidden="true"><span>' + w + '</span></span>').join(' ');
@@ -101,63 +88,128 @@
     h.classList.add('split');
   })();
   (function heroSlides() {
-    const box = $('#heroSlides'); if (!box) return;
+    const box = $('#heroSlides'); if (!box || reduced) return;
     const imgs = $$('img', box), cap = $('#heroCap');
-    const names = ['Mesna plata', 'Zlatiborski rol', 'Ćevapi u kajmaku', 'Brusketi', 'Komplet lepinja', 'Domaći hleb i predjela'];
+    /* ostale slike se učitavaju tek pred svoju smenu */
+    const load = im => { if (!im.dataset.src) return; im.sizes = im.sizes || '500px'; im.srcset = im.dataset.srcset; im.src = im.dataset.src; delete im.dataset.src; };
     let i = 0;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setTimeout(() => load(imgs[1]), 2200);
     setInterval(() => {
       if (document.hidden) return;
+      const next = imgs[(i + 1) % imgs.length];
+      load(next);
+      if (!next.complete || !next.naturalWidth) return;   /* sačekaj da stigne, bez praznog kruga */
       const prev = imgs[i];
       prev.classList.remove('on', 'first');
       prev.classList.add('out');
       setTimeout(() => prev.classList.remove('out'), 1300);
       i = (i + 1) % imgs.length;
-      imgs[i].classList.add('on');
+      next.classList.add('on');
+      load(imgs[(i + 1) % imgs.length]);
       cap.classList.add('swap');
-      setTimeout(() => { cap.textContent = names[i]; cap.classList.remove('swap'); }, 350);
+      setTimeout(() => { cap.textContent = next.dataset.cap; cap.classList.remove('swap'); }, 350);
     }, 4000);
   })();
-  $('#menuBtn').addEventListener('click', e => {
-    const open = $('#nav').classList.toggle('open');
-    e.currentTarget.setAttribute('aria-expanded', open);
-  });
-  $('#quoteForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const f = e.currentTarget, msg = $('#quoteMsg');
-    const missing = ['firma', 'ime', 'kontakt'].filter(n => !f.elements[n].value.trim());
-    msg.hidden = false;
-    msg.textContent = missing.length
-      ? 'Upišite firmu, kontakt osobu i telefon ili mejl da bismo mogli da vam se javimo.'
-      : 'Ovo je probna verzija sajta, pa upit još ne stiže restoranu. Do tada nas pozovite na 063 457 966.';
-  });
-  document.addEventListener('click', e => {
-    const a = e.target.closest('[data-scroll]');
-    if (!a) return;
-    e.preventDefault();
-    $('#nav').classList.remove('open');
-    const el = document.getElementById(a.dataset.scroll);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  });
+  (function nav() {
+    const btn = $('#menuBtn'), nav = $('#nav'); if (!btn) return;
+    const set = open => {
+      nav.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', open);
+      btn.setAttribute('aria-label', open ? 'Zatvori navigaciju' : 'Otvori navigaciju');
+    };
+    btn.addEventListener('click', () => set(!nav.classList.contains('open')));
+    nav.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  })();
+  (function cats() {
+    const row = $('.cats-row'); if (!row || !('IntersectionObserver' in window)) return;
+    const links = $$('a', row);
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(a => {
+        const on = a.getAttribute('href') === '#' + e.target.id;
+        a.classList.toggle('on', on);
+        if (on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: a.offsetLeft - 16, behavior: reduced ? 'auto' : 'smooth' });
+      });
+    }), { rootMargin: '-25% 0px -65% 0px' });
+    $$('.menu-sec').forEach(s => io.observe(s));
+  })();
+  (function forms() {
+    const d = $('#rDatum'); if (d) d.min = iso(now);
+    $$('form[data-subject]').forEach(f => {
+      const msg = $('.form-msg', f), btn = $('button[type=submit]', f);
+      const say = (text, kind) => { msg.hidden = false; msg.textContent = text; msg.className = 'form-msg ' + kind; };
+      f.addEventListener('submit', async e => {
+        e.preventDefault();
+        const fields = $$('input, textarea', f);
+        let first = null;
+        fields.forEach(el => {
+          const bad = !el.checkValidity();
+          el.setAttribute('aria-invalid', bad);
+          if (bad && !first) first = el;
+        });
+        if (first) {
+          say('Proverite označena polja: ' + fields.filter(el => !el.checkValidity()).map(el => el.name.toLowerCase()).join(', ') + '.', 'err');
+          first.focus();
+          return;
+        }
+        const pairs = fields.filter(el => el.value.trim()).map(el => [el.name, el.value.trim()]);
+        const subject = f.dataset.subject + (pairs[0] ? ': ' + pairs[0][1] : '');
+        if (!FORM_KEY) {
+          const body = pairs.map(p => p[0] + ': ' + p[1]).join('\n');
+          location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+          say('Otvorili smo vaš program za mejl sa popunjenom porukom. Upit je poslat tek kad tamo pritisnete „Pošalji“. Ako se ništa nije otvorilo, pozovite 063 457 966.', 'ok');
+          return;
+        }
+        btn.disabled = true;
+        try {
+          const data = { access_key: FORM_KEY, subject, from_name: 'Sajt Kod Česme' };
+          pairs.forEach(p => { data[p[0]] = p[1]; });
+          const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
+          const j = await r.json();
+          if (!r.ok || !j.success) throw new Error('send');
+          f.reset();
+          say('Upit je poslat. Javićemo vam se na kontakt koji ste ostavili.', 'ok');
+        } catch (err) {
+          say('Upit nije poslat. Pokušajte ponovo ili nas pozovite na 063 457 966.', 'err');
+        }
+        btn.disabled = false;
+      });
+      f.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.checkValidity()) e.target.setAttribute('aria-invalid', 'false'); });
+    });
+  })();
 
-  /* ---------- Ruter ---------- */
-  const VIEWS = ['pocetna', 'meni', 'ketering', 'portal'];
-  function route(force, keepScroll) {
-    let v = typeof force === 'string' ? force : location.hash.replace('#', '');
-    if (!VIEWS.includes(v)) v = 'pocetna';
-    const isPortal = v === 'portal';
+  /* ---------- Portal postoji samo na početnoj ---------- */
+  if (!$('#portal')) return;
+
+  /* ---------- Nedeljni meni portala (primer za prototip) ---------- */
+  const D = (id, name, desc, price, tags) => ({ id, name, desc, price, tags: tags || [] });
+  const MENU = {
+    1: [D('pas', 'Pasulj sa kobasicom', 'Kuvan na tihoj vatri, domaća kobasica', 690), D('med', 'Pileći medaljoni', 'U sosu od pršute i pečuraka, pire', 790, ['rec']), D('pap', 'Punjene paprike', 'Mleveno meso i pirinač, paradajz sos', 720), D('pre', 'Prebranac', 'Zapečen pasulj sa lukom', 590, ['posno'])],
+    2: [D('sar', 'Sarma', 'Kiseli kupus, mešano meso, suva rebra', 750, ['rec']), D('cev', 'Ćevapi u kajmak sosu', 'Sa pečenim krompirom', 820), D('ppa', 'Pileći paprikaš', 'Sa noklicama', 690), D('djv', 'Đuveč sa povrćem', 'Paprika, patlidžan, tikvica, pirinač', 590, ['posno'])],
+    3: [D('gul', 'Goveđi gulaš', 'Sa pire krompirom', 820), D('rol', 'Zlatiborski rol', 'Punjeni rolovani svinjski šol sa pire krompirom u sosu od kajmaka', 990, ['rec']), D('mus', 'Musaka od krompira', 'Zapečena, sa kiselim mlekom', 690), D('psr', 'Posna sarma', 'Sa pirinčem i orasima', 620, ['posno'])],
+    4: [D('pod', 'Podvarak sa svinjetinom', 'Kupus iz rerne, pečenje', 760), D('bat', 'Pileći batak iz rerne', 'Sa mladim krompirom', 720), D('gra', 'Grašak sa junetinom', 'Šargarepa, mirođija', 740), D('kro', 'Krompir paprikaš', 'Posan, sa dimljenom paprikom', 560, ['posno'])],
+    5: [D('pst', 'Pastrmka na žaru', 'Blitva sa krompirom, limun', 890, ['posno', 'rec']), D('svk', 'Svadbarski kupus', 'Tri vrste mesa, zemljani lonac', 790), D('cuf', 'Ćufte u paradajz sosu', 'Sa pire krompirom', 720), D('pre', 'Prebranac', 'Zapečen pasulj sa lukom', 590, ['posno'])],
+    6: [D('tel', 'Teleća čorba i pita', 'Čorba, parče domaće pite sa sirom', 690), D('ros', 'Mešano meso sa roštilja', 'Ćevapi, kobasica, pileći file', 920, ['rec']), D('fil', 'Pileći file na žaru', 'Grilovano povrće', 760), D('ppp', 'Posne punjene paprike', 'Pirinač i povrće', 590, ['posno'])]
+  };
+  const menuFor = d => MENU[d.getDay()] || [];
+  const tagHtml = t => t.map(x => x === 'posno' ? '<span class="tag">Posno</span>' : '<span class="tag rec">Preporuka</span>').join('');
+
+  /* ---------- Ruter: sajt ili portal ---------- */
+  function route() {
+    const h = location.hash.replace('#', '');
+    const isPortal = h === 'portal';
+    const was = !$('#portal').hidden;
     $('#site').hidden = isPortal;
     $('#portal').hidden = !isPortal;
     document.body.classList.toggle('public', !isPortal);
-    if (isPortal) renderPortal();
-    else {
-      $$('[data-view]').forEach(m => m.hidden = m.id !== 'view-' + v);
-      $$('[data-nav]').forEach(a => a.dataset.nav === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    if (isPortal) { renderPortal(); window.scrollTo(0, 0); }
+    else if (was) {
+      const el = h && document.getElementById(h);
+      if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
     }
-    $('#nav').classList.remove('open');
-    if (!keepScroll) window.scrollTo(0, 0);
   }
-  window.addEventListener('hashchange', () => route());
+  window.addEventListener('hashchange', route);
 
   /* ---------- Portal: stanje ---------- */
   const KEY = 'kc-portal-v1';
@@ -201,7 +253,7 @@
   function shell(inner, who) {
     return `<div class="demo-strip"><div class="wrap">Probna verzija portala. Podaci su primer i čuvaju se samo u ovom pregledaču.</div></div>
     <header class="p-top on-dark"><div class="wrap">
-      <a class="brand" href="#pocetna"><img src="img/logo.png" alt=""> Kod Česme <span style="opacity:.75;font-family:var(--body);font-size:.95rem;letter-spacing:.02em;text-transform:none;color:#fff">· portal za firme</span></a>
+      <a class="brand" href="#pocetna"><img src="/img/logo-96.webp" width="40" height="40" alt=""> Kod Česme <span style="opacity:.75;font-family:var(--body);font-size:.95rem;letter-spacing:.02em;text-transform:none;color:#fff">· portal za firme</span></a>
       ${who ? `<span class="who">${who}</span><button class="btn btn-ghost btn-sm" data-act="logout">Odjava</button>` : `<a class="btn btn-ghost btn-sm" href="#pocetna">Nazad na sajt</a>`}
     </div></header>${inner}`;
   }

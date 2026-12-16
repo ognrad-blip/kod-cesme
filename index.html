@@ -1,53 +1,59 @@
 <!DOCTYPE html>
-<html lang="sr-Latn">
+<html lang="sr-Latn" class="pregled">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Restoran Kod Česme | Domaća kuhinja, Drijetanj kod Užica</title>
-<meta name="description" content="Restoran Kod Česme na Beloj Zemlji kod Užica. Domaća kuhinja, sveže svakog dana. Dostava od Užica do Sušice. Ketering kuvanih jela za firme sa poručivanjem do 7 dana unapred.">
-<meta property="og:title" content="Restoran Kod Česme">
-<meta property="og:description" content="Domaća kuhinja kod Užica i ketering kuvanih jela za firme.">
-<meta property="og:image" content="img/g-mesna-plata.jpg">
+<title>Restoran Kod Česme | Domaća kuhinja na Beloj Zemlji kod Užica</title>
+<meta name="description" content="Restoran Kod Česme na Beloj Zemlji kod Užica. Domaća kuhinja, sveže svakog dana. Rezervacije na 063 457 966. Dostava od Užica do Sušice i ketering kuvanih jela za firme.">
+<link rel="canonical" href="https://kod-cesme.vercel.app/">
+<meta property="og:title" content="Restoran Kod Česme | Domaća kuhinja na Beloj Zemlji kod Užica">
+<meta property="og:description" content="Restoran Kod Česme na Beloj Zemlji kod Užica. Domaća kuhinja, sveže svakog dana. Rezervacije na 063 457 966. Dostava od Užica do Sušice i ketering kuvanih jela za firme.">
+<meta property="og:url" content="https://kod-cesme.vercel.app/">
 <meta property="og:type" content="restaurant">
-<link rel="icon" href="img/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Restaurant","name":"Restoran Kod Česme","servesCuisine":"Srpska domaća kuhinja",
-"address":{"@type":"PostalAddress","streetAddress":"Stari put 72A","addressLocality":"Drijetanj, Užice","postalCode":"31000","addressCountry":"RS"},
-"telephone":"+38163457966","email":"restorankodcesme@gmail.com",
-"openingHours":["Mo-Th 08:00-21:00","Fr 08:00-22:00","Sa 09:00-22:00"]}
-</script>
+<meta property="og:locale" content="sr_RS">
+<meta property="og:image" content="https://kod-cesme.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b2620">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="/img/k-mesna-plata-608.webp" imagesrcset="/img/k-mesna-plata-400.webp 400w, /img/k-mesna-plata-608.webp 608w" imagesizes="(max-width:860px) 270px, min(500px, 56vh)" fetchpriority="high">
+<link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Restaurant", "name": "Restoran Kod Česme", "url": "https://kod-cesme.vercel.app/", "image": ["https://kod-cesme.vercel.app/og.jpg", "https://kod-cesme.vercel.app/img/k-mesna-plata-608.webp"], "logo": "https://kod-cesme.vercel.app/icon-512.png", "servesCuisine": "Srpska domaća kuhinja", "priceRange": "250–1.800 RSD", "hasMenu": "https://kod-cesme.vercel.app/jelovnik", "acceptsReservations": true, "hasMap": "https://maps.app.goo.gl/VH5N378zyH3riDam6", "address": {"@type": "PostalAddress", "streetAddress": "Stari put 72A", "addressLocality": "Drijetanj, Užice", "postalCode": "31000", "addressCountry": "RS"}, "geo": {"@type": "GeoCoordinates", "latitude": 43.8293121, "longitude": 19.8031832}, "telephone": "+38163457966", "email": "restorankodcesme@gmail.com", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday"], "opens": "08:00", "closes": "21:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "08:00", "closes": "22:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "09:00", "closes": "22:00"}]}</script>
 </head>
 <body class="public">
-
 <div id="site">
+<a class="skip" href="#sadrzaj">Preskoči na sadržaj</a>
 <header class="top on-dark">
   <div class="wrap">
-    <a class="brand" href="#pocetna"><img src="img/logo.png" alt=""> Kod Česme</a>
-    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">Meni</button>
+    <a class="brand" href="/"><img src="/img/logo-96.webp" width="40" height="40" alt=""> Kod Česme</a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Otvori navigaciju">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
     <nav class="nav" id="nav" aria-label="Glavna navigacija">
-      <a href="#pocetna" data-nav="pocetna">Početna</a>
-      <a href="#meni" data-nav="meni">Meni</a>
-      <a href="#ketering" data-nav="ketering">Ketering za firme</a>
-      <a href="#pocetna" data-scroll="kontakt">Kontakt</a>
-      <a class="btn btn-gold btn-sm" href="#portal">Prijava za firme</a>
+      <a href="/" aria-current="page">Početna</a>
+      <a href="/jelovnik">Jelovnik</a>
+      <a href="/ketering">Ketering za firme</a>
+      <a href="/#kontakt">Kontakt</a>
+      <a href="/#portal">Prijava za firme</a>
+      <a class="btn btn-gold btn-sm" href="/#rezervacija">Rezervišite</a>
     </nav>
   </div>
 </header>
 
-<!-- ============ POČETNA ============ -->
-<main id="view-pocetna" data-view>
+<main id="sadrzaj">
   <div class="hero on-dark">
     <div class="wrap">
       <div>
         <h1>Domaća kuhinja kod Užica, sveže svakog dana</h1>
-        <p class="lead">Restoran na Beloj Zemlji. Kuvamo onako kako se kuva kod kuće, a jela sa našeg menija dostavljamo od Užica do Sušice.</p>
+        <p class="lead">Restoran na Beloj Zemlji. Kuvamo onako kako se kuva kod kuće, a jela sa našeg jelovnika dostavljamo od Užica do Sušice.</p>
         <div class="cta">
-          <a class="btn btn-gold" href="tel:+38163457966">Rezervišite sto: 063 457 966</a>
-          <a class="btn btn-ghost" href="#ketering">Ketering za firme</a>
+          <a class="btn btn-gold" href="#rezervacija">Rezervišite sto</a>
+          <a class="btn btn-ghost" href="/jelovnik">Pogledajte jelovnik</a>
         </div>
         <div class="hero-facts">
           <span><b>Stari put 72A</b>, Bela Zemlja</span><span><b>Dostava</b> od Užica do Sušice</span>
@@ -57,272 +63,182 @@
       <figure class="hero-photo">
         <div class="slides rounds" id="heroSlides" role="img" aria-label="Jela iz naše kuhinje">
           <svg class="ring-draw" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49.6" pathLength="1"/></svg>
-          <img class="on first" src="img/g-mesna-plata.jpg" alt="Mesna plata">
-          <img src="img/g-rol.jpg" alt="Zlatiborski rol">
-          <img src="img/h-cevapi.jpg" alt="Ćevapi u kajmaku">
-          <img src="img/g-brusketi.jpg" alt="Brusketi">
-          <img src="img/g-pogaca.jpg" alt="Komplet lepinja">
-          <img src="img/g-meze-hleb.jpg" alt="Domaći hleb i predjela">
+          <img class="on first" src="/img/k-mesna-plata-608.webp" srcset="/img/k-mesna-plata-400.webp 400w, /img/k-mesna-plata-608.webp 608w" sizes="(max-width:860px) 270px, min(500px, 56vh)" width="608" height="608" alt="" fetchpriority="high" decoding="async" data-cap="Mesna plata">
+          <img data-src="/img/k-rol-608.webp" data-srcset="/img/k-rol-400.webp 400w, /img/k-rol-608.webp 608w" sizes="(max-width:860px) 270px, min(500px, 56vh)" width="608" height="608" alt="" decoding="async" data-cap="Zlatiborski rol">
+          <img data-src="/img/k-cevapi-686.webp" data-srcset="/img/k-cevapi-400.webp 400w, /img/k-cevapi-686.webp 686w" sizes="(max-width:860px) 270px, min(500px, 56vh)" width="686" height="686" alt="" decoding="async" data-cap="Ćevapi na kajmaku">
+          <img data-src="/img/k-brusketi-610.webp" data-srcset="/img/k-brusketi-400.webp 400w, /img/k-brusketi-610.webp 610w" sizes="(max-width:860px) 270px, min(500px, 56vh)" width="610" height="610" alt="" decoding="async" data-cap="Brusketi">
+          <img data-src="/img/k-lepinja-608.webp" data-srcset="/img/k-lepinja-400.webp 400w, /img/k-lepinja-608.webp 608w" sizes="(max-width:860px) 270px, min(500px, 56vh)" width="608" height="608" alt="" decoding="async" data-cap="Komplet lepinja">
+          <img data-src="/img/k-hleb-predjela-574.webp" data-srcset="/img/k-hleb-predjela-400.webp 400w, /img/k-hleb-predjela-574.webp 574w" sizes="(max-width:860px) 270px, min(500px, 56vh)" width="574" height="574" alt="" decoding="async" data-cap="Domaći hleb i predjela">
         </div>
         <figcaption id="heroCap">Mesna plata</figcaption>
       </figure>
     </div>
   </div>
 
-  <section class="dark alt on-dark">
-    <div class="wrap">
-      <div class="center-head">
-        <p class="today-date" id="todayDate"></p>
-        <h2>Danas kuvamo</h2>
-        <p>Kuvana jela se menjaju svakog dana. Isti meni firme poručuju preko portala, do sedam dana unapred.</p>
-      </div>
-      <div class="today">
-        <img class="cut" src="img/tanjir-rol.webp" alt="Zlatiborski rol na pire krompiru" loading="lazy">
-        <div class="card-dark">
-          <ul class="dishes" id="todayList"></ul>
-          <p class="note">Jela i cene u ovom delu su primer dok ne unesemo pravi nedeljni meni.</p>
-        </div>
+  <section class="paper dnevni" id="danas">
+    <div class="wrap dnevni-grid">
+      <figure class="dnevni-foto"><img class="ring ring-toffee" src="/img/k-cevapi-686.webp" srcset="/img/k-cevapi-400.webp 400w, /img/k-cevapi-686.webp 686w" sizes="(max-width:860px) 240px, 340px" width="686" height="686" alt="Ćevapi na kajmaku u zemljanoj posudi" loading="lazy" decoding="async"></figure>
+      <div class="listic">
+        <p class="listic-date" id="todayDate" hidden></p>
+        <h2 id="todayTitle">Iz našeg jelovnika</h2>
+        <ul class="dishes" id="todayList">
+          <li><span class="n">Juneća čorba</span><span class="p">350</span></li>
+          <li><span class="n">Ćevapi na kajmaku</span><span class="p">900</span></li>
+          <li><span class="n">Karađorđeva šnicla</span><span class="p">990</span></li>
+          <li><span class="n">Pileći medaljoni</span><span class="d">U sosu od pršute i pečuraka</span><span class="p">850</span></li>
+          <li><span class="n">Zapečeni prebranac sa domaćim kobasicama</span><span class="p">700</span></li>
+        </ul>
+        <p class="listic-foot">Cene su u dinarima. <a href="/jelovnik">Ceo jelovnik</a></p>
+        <p class="ceka "><span><b>Čeka:</b> dnevni meni kuvanih jela. Kad ga pošaljete, ovaj listić postaje „Danas kuvamo“ sa datumom i jelima za taj dan.</span></p>
       </div>
     </div>
   </section>
 
-  <section class="dark on-dark">
+  <section class="dark on-dark" id="preporuke">
     <div class="wrap">
       <div class="center-head">
         <h2>Po čemu nas pamte</h2>
-        <p>Tri tanjira koja gosti najčešće poručuju drugi put.</p>
+        <p>Tri tanjira sa našeg jelovnika.</p>
       </div>
       <div class="feature">
-        <figure><img class="cut" src="img/tanjir-rol.webp" alt="Zlatiborski rol na pire krompiru" loading="lazy"><figcaption><h3>Zlatiborski rol</h3><span>Punjeni rolovani svinjski šol sa pire krompirom u sosu od kajmaka</span><b>990 RSD</b></figcaption></figure>
-        <figure><img class="ring" src="img/g-pastrmka-blitva.jpg" alt="File pastrmke na žaru sa dalmatinskim varivom" loading="lazy"><figcaption><h3>File pastrmke na žaru</h3><span>Sa dalmatinskim varivom</span><b>1.450 RSD</b></figcaption></figure>
-        <figure><img class="cut" src="img/tanjir-kolac.webp" alt="Fini kolač sa jabukama i sladoledom od vanile" loading="lazy"><figcaption><h3>Fini kolač sa jabukama</h3><span>Topao, sa kuglom sladoleda od vanile</span><b>350 RSD</b></figcaption></figure>
+        <figure><img class="cut" src="/img/tanjir-rol-1200.webp" srcset="/img/tanjir-rol-600.webp 600w, /img/tanjir-rol-1200.webp 1200w" sizes="(max-width:760px) 300px, 320px" width="1200" height="1200" alt="Zlatiborski rol na pire krompiru" loading="lazy" decoding="async"><figcaption><h3>Zlatiborski rol</h3><span>Punjeni rolovani svinjski šol sa pire krompirom u sosu od kajmaka</span><b>990 RSD</b></figcaption></figure>
+        <figure><img class="cut" src="/img/tanjir-pastrmka-1200.webp" srcset="/img/tanjir-pastrmka-600.webp 600w, /img/tanjir-pastrmka-1200.webp 1200w" sizes="(max-width:760px) 300px, 320px" width="1200" height="1200" alt="File pastrmke na žaru sa dalmatinskim varivom" loading="lazy" decoding="async"><figcaption><h3>File pastrmke na žaru</h3><span>Sa dalmatinskim varivom</span><b>1.450 RSD</b></figcaption></figure>
+        <figure><img class="cut" src="/img/tanjir-kolac-1200.webp" srcset="/img/tanjir-kolac-600.webp 600w, /img/tanjir-kolac-1200.webp 1200w" sizes="(max-width:760px) 300px, 320px" width="1200" height="1200" alt="Fini kolač sa jabukama i sladoledom od vanile" loading="lazy" decoding="async"><figcaption><h3>Fini kolač sa jabukama</h3><span>Topao, sa kuglom sladoleda od vanile</span><b>350 RSD</b></figcaption></figure>
       </div>
-      <p style="margin-top:48px;text-align:center"><a class="btn btn-ghost" href="#meni">Pogledajte ceo meni</a></p>
+      <p class="center-cta"><a class="btn btn-ghost" href="/jelovnik">Pogledajte ceo jelovnik</a></p>
     </div>
   </section>
 
-  <section class="toffee on-dark">
+  <section class="toffee on-dark" id="ketering-firme">
     <div class="wrap split">
       <div>
         <h2>Topao ručak za vašu firmu, bez telefoniranja</h2>
-        <p class="lead">Svaka firma dobija svoj nalog. Birate jela za narednih sedam dana, menjate do 24 sata pre isporuke, a mi dovozimo u termin koji vam odgovara. Račun stiže jednom mesečno.</p>
-        <div class="cta">
-          <a class="btn btn-gold" href="#ketering">Kako radi ketering</a>
-          <a class="btn btn-ghost" href="#portal">Prijava za firme</a>
-        </div>
+        <p class="lead">Svaka firma dobija svoj nalog. Birate jela do sedam dana unapred, menjate do 24 sata pre isporuke, a mi dovozimo u termin koji vam odgovara.</p>
+        <div class="cta"><a class="btn btn-gold" href="/ketering">Kako radi ketering</a></div>
       </div>
-      <img class="ring" src="img/g-gulas.jpg" alt="Gulaš u zemljanoj posudi" loading="lazy">
+      <img class="ring" src="/img/k-gulas-574.webp" srcset="/img/k-gulas-400.webp 400w, /img/k-gulas-574.webp 574w" sizes="(max-width:860px) 260px, 380px" width="574" height="574" alt="Gulaš u zemljanoj posudi" loading="lazy" decoding="async">
     </div>
   </section>
 
-  <section class="paper">
+  <section class="paper" id="o-nama">
     <div class="wrap about">
       <div class="about-photos">
-        <img src="img/g-meze-hleb.jpg" alt="Sto u restoranu sa domaćim hlebom i toplim predjelima" loading="lazy">
-        <img src="img/g-pogaca.jpg" alt="Komplet lepinja" loading="lazy">
+        <div class="ceka foto f1"><span><b>Čeka:</b> uspravna fotografija česme ili kamenog zida</span></div>
+        <div class="ceka foto f2"><span><b>Čeka:</b> kuvar Bojan u kuhinji</span></div>
       </div>
       <div>
         <h2>Kamen, drvo i kuhinja koja ne žuri</h2>
         <p>Restoran Kod Česme je mesto gde se tradicionalna domaća kuhinja susreće sa toplinom domaćeg gostoprimstva. Naš kuvar Bojan pretvara jednostavne, zdrave sastojke u jela nacionalne kuhinje koja se pamte.</p>
-        <p>Služimo isključivo domaća jela, sa uvek svežim mesom, povrćem i ostalim namirnicama. Spremamo ih sa pažnjom i ljubavlju. Dođite i uživajte u autentičnom ukusu domaće kuhinje.</p>
+        <p>Služimo isključivo domaća jela, sa uvek svežim mesom, povrćem i ostalim namirnicama.</p>
+        <p class="ceka "><span><b>Čeka:</b> vaš tekst za ovaj deo: odakle ime „Kod Česme“, ko kuva i otkad, šta je posebno. Do tada stoji tekst sa starog sajta.</span></p>
+        <dl class="facts">
+          <div><dt>Kuva</dt><dd>Bojan</dd></div>
+          <div><dt>Gde smo</dt><dd>Stari put 72A, Bela Zemlja</dd></div>
+          <div><dt>Radimo</dt><dd>Ponedeljak do subote, nedeljom ne</dd></div>
+        </dl>
       </div>
     </div>
   </section>
 
   <section class="toast">
-    <div class="toast-bg" role="img" aria-label="Gosti nazdravljaju rakijom za drvenim stolom"></div>
+    <img class="toast-bg" src="/img/zdravica-1600.webp" srcset="/img/zdravica-800.webp 800w, /img/zdravica-1600.webp 1600w" sizes="100vw" width="1600" height="1100" alt="Gosti nazdravljaju rakijom za drvenim stolom" loading="lazy" decoding="async">
     <div class="wrap">
       <h2>Živeli!</h2>
       <p>Kod nas se za sto seda bez žurbe. Dovedite društvo, mi ćemo se pobrinuti za ostalo.</p>
-      <a class="btn btn-gold" href="tel:+38163457966">Rezervišite sto: 063 457 966</a>
+      <a class="btn btn-gold" href="#rezervacija">Rezervišite sto</a>
     </div>
   </section>
 
-  <section class="dark trpeza" id="trpeza">
+  <section class="dark on-dark trpeza" id="trpeza">
     <div class="wrap">
-      <div class="center-head"><h2>Sa naše trpeze</h2><p>Jela onakva kakva stižu na sto, kako smo ih slikali mi i naši gosti.</p><p class="trpeza-cta"><a class="btn btn-ghost" href="#meni">Pogledajte ceo meni</a></p></div>
-      <div class="plates">
-        <figure><img src="img/g-mesna-plata.jpg" alt="Mesna plata sa prilozima" loading="lazy"><figcaption>Mesna plata sa prilozima</figcaption></figure>
-        <figure><img src="img/g-gulas.jpg" alt="Gulaš u zemljanoj posudi" loading="lazy"><figcaption>Gulaš u zemljanoj posudi</figcaption></figure>
-        <figure><img src="img/g-cevapi.jpg" alt="Ćevapi u kajmaku i pileća supa" loading="lazy"><figcaption>Ćevapi u kajmaku i pileća supa</figcaption></figure>
-        <figure><img src="img/g-pastrmka-blitva.jpg" alt="Pastrmka sa blitvom i krompirom" loading="lazy"><figcaption>Pastrmka sa blitvom i krompirom</figcaption></figure>
-        <figure><img src="img/g-brusketi.jpg" alt="Brusketi sa pečenom paprikom i pršutom" loading="lazy"><figcaption>Brusketi sa pečenom paprikom i pršutom</figcaption></figure>
-        <figure><img src="img/g-spageti.jpg" alt="Špagete bolonjeze" loading="lazy"><figcaption>Špagete bolonjeze</figcaption></figure>
-        <figure><img src="img/g-pogaca.jpg" alt="Komplet lepinja" loading="lazy"><figcaption>Komplet lepinja</figcaption></figure>
-        <figure><img src="img/g-meze-hleb.jpg" alt="Domaći hleb i topla predjela" loading="lazy"><figcaption>Domaći hleb i topla predjela</figcaption></figure>
-        <figure><img src="img/g-pita-jabuka.jpg" alt="Pita od jabuka sa sladoledom" loading="lazy"><figcaption>Pita od jabuka sa sladoledom</figcaption></figure>
-        <figure><img src="img/g-pita-sir.jpg" alt="Domaći kolač, tek izvađen iz rerne" loading="lazy"><figcaption>Domaći kolač, tek izvađen iz rerne</figcaption></figure>
+      <div class="gal-head"><h2>Sa naše trpeze</h2><p>Jela onakva kakva stižu na sto, kako smo ih slikali mi i naši gosti.</p></div>
+      <div class="galerija">
+        <figure class="reveal"><img src="/img/g-mesna-plata-608.webp" srcset="/img/g-mesna-plata-360.webp 360w, /img/g-mesna-plata-608.webp 608w" sizes="(max-width:860px) 46vw, 260px" width="608" height="811" alt="Mesna plata sa prilozima" loading="lazy" decoding="async"><figcaption>Mesna plata sa prilozima</figcaption></figure>
+        <figure class="reveal"><img src="/img/g-cevapi-supa-608.webp" srcset="/img/g-cevapi-supa-360.webp 360w, /img/g-cevapi-supa-608.webp 608w" sizes="(max-width:860px) 46vw, 260px" width="608" height="811" alt="Ćevapi na kajmaku i pileća supa" loading="lazy" decoding="async"><figcaption>Ćevapi na kajmaku i pileća supa</figcaption></figure>
+        <figure class="reveal"><img src="/img/g-pastrmka-430.webp" srcset="/img/g-pastrmka-360.webp 360w, /img/g-pastrmka-430.webp 430w" sizes="(max-width:860px) 46vw, 260px" width="430" height="573" alt="Pastrmka sa blitvom i krompirom" loading="lazy" decoding="async"><figcaption>Pastrmka sa blitvom i krompirom</figcaption></figure>
+        <figure class="reveal"><img src="/img/g-brusketi-609.webp" srcset="/img/g-brusketi-360.webp 360w, /img/g-brusketi-609.webp 609w" sizes="(max-width:860px) 46vw, 260px" width="609" height="812" alt="Brusketi sa pečenom paprikom i pršutom" loading="lazy" decoding="async"><figcaption>Brusketi sa pečenom paprikom i pršutom</figcaption></figure>
+        <figure class="reveal"><img src="/img/g-spagete-417.webp" srcset="/img/g-spagete-417.webp 417w" sizes="(max-width:860px) 46vw, 260px" width="417" height="556" alt="Špagete bolonjeze" loading="lazy" decoding="async"><figcaption>Špagete bolonjeze</figcaption></figure>
+        <figure class="reveal"><img src="/img/g-hleb-predjela-574.webp" srcset="/img/g-hleb-predjela-360.webp 360w, /img/g-hleb-predjela-574.webp 574w" sizes="(max-width:860px) 46vw, 260px" width="574" height="765" alt="Domaći hleb i topla predjela" loading="lazy" decoding="async"><figcaption>Domaći hleb i topla predjela</figcaption></figure>
+        <figure class="reveal"><img src="/img/g-pita-jabuka-430.webp" srcset="/img/g-pita-jabuka-360.webp 360w, /img/g-pita-jabuka-430.webp 430w" sizes="(max-width:860px) 46vw, 260px" width="430" height="573" alt="Pita od jabuka sa sladoledom" loading="lazy" decoding="async"><figcaption>Pita od jabuka sa sladoledom</figcaption></figure>
+        <figure class="reveal"><img src="/img/g-domaci-kolac-574.webp" srcset="/img/g-domaci-kolac-360.webp 360w, /img/g-domaci-kolac-574.webp 574w" sizes="(max-width:860px) 46vw, 260px" width="574" height="765" alt="Domaći kolač, tek izvađen iz rerne" loading="lazy" decoding="async"><figcaption>Domaći kolač, tek izvađen iz rerne</figcaption></figure>
       </div>
     </div>
   </section>
 
-</main>
-
-<!-- ============ MENI ============ -->
-<main id="view-meni" data-view hidden>
-  <div class="wrap page-head">
-    <h1>Meni</h1>
-    <p class="lead">Ceo jelovnik restorana. Cene su u dinarima.</p>
-  </div>
-  <section class="tight">
-    <div class="wrap menu-cols">
-      <div class="menu-sec"><h3>Doručak</h3>
-        <ul class="dishes">
-          <li><span class="n">Komplet lepinja</span><span class="p">400 RSD</span></li>
-          <li><span class="n">Omlet po izboru</span><span class="d">Sir, šunka, pečurke</span><span class="p">440 RSD</span></li>
-          <li><span class="n">Uštipci sa kajmakom i ajvarom</span><span class="p">440 RSD</span></li>
-          <li><span class="n">Doručak „Kod Česme“</span><span class="d">2 jaja, 2 kobasice, beli sir, senf, uštipci, paradajz</span><span class="p">550 RSD</span></li>
-          <li><span class="n">Punjene prženice</span><span class="d">Sir, šunka, pavlaka</span><span class="p">490 RSD</span></li>
-          <li><span class="n">Kačamak sa hrskavom slaninom i kajmakom</span><span class="p">440 RSD</span></li>
-          <li><span class="n">Jaja na oko po izboru</span><span class="d">Sa šunkom ili slaninom</span><span class="p">440 RSD</span></li>
-        </ul>
-      </div>
-      <div class="menu-sec"><h3>Supe i čorbe</h3>
-        <ul class="dishes">
-          <li><span class="n">Pileća supa</span><span class="p">300 RSD</span></li>
-          <li><span class="n">Juneća čorba</span><span class="p">350 RSD</span></li>
-        </ul>
-      </div>
-      <div class="menu-sec"><h3>Glavna jela</h3>
-        <ul class="dishes">
-          <li><span class="n">Zapečeni prebranac sa domaćim kobasicama</span><span class="p">700 RSD</span></li>
-          <li><span class="n">Karađorđeva šnicla</span><span class="p">990 RSD</span></li>
-          <li><span class="n">Zlatiborski rol <span class="tag rec">Preporuka</span></span><span class="d">Punjeni rolovani svinjski šol sa pire krompirom u sosu od kajmaka</span><span class="p">990 RSD</span></li>
-          <li><span class="n">Ćevapi na kajmaku</span><span class="p">900 RSD</span></li>
-          <li><span class="n">Domaći ražnjići</span><span class="d">Uz tzatziki i začinjene kriške krompira</span><span class="p">990 RSD</span></li>
-          <li><span class="n">Svinjski vrat na grilu</span><span class="d">Sa kolslou salatom i krompirićima</span><span class="p">990 RSD</span></li>
-          <li><span class="n">Gurmanski uštipci</span><span class="d">Sočni domaći uštipci od mlevenog mesa punjeni kačkavaljem i slaninom</span><span class="p">900 RSD</span></li>
-          <li><span class="n">Pileći medaljoni</span><span class="d">U sosu od pršute i pečuraka</span><span class="p">850 RSD</span></li>
-          <li><span class="n">Hrskava piletina</span><span class="d">Sa pomfritom i tartar sosom</span><span class="p">850 RSD</span></li>
-          <li><span class="n">Česmin roštilj za dvoje</span><span class="d">Domaće kobasice, vešalice, ćevapi, gurmanski uštipci, pileći file, pomfrit, tartar sos</span><span class="p">1.800 RSD</span></li>
-          <li><span class="n">File pastrmke na žaru</span><span class="d">Sa dalmatinskim varivom</span><span class="p">1.450 RSD</span></li>
-        </ul>
-      </div>
-      <div class="menu-sec"><h3>Paste</h3>
-        <ul class="dishes">
-          <li><span class="n">Bolonjeze</span><span class="p">850 RSD</span></li>
-          <li><span class="n">Karbonara</span><span class="p">790 RSD</span></li>
-          <li><span class="n">Pene sa piletinom</span><span class="d">U sosu od pršute, tikvica, luka i šampinjona</span><span class="p">790 RSD</span></li>
-          <li><span class="n">Pene sa povrćem u crvenom sosu <span class="tag">Posno</span></span><span class="p">750 RSD</span></li>
-        </ul>
-      </div>
-      <div class="menu-sec"><h3>Salate</h3>
-        <ul class="dishes">
-          <li><span class="n">Cezar</span><span class="d">Pileći file, ajsberg, hrskava slanina, čeri, krutoni, parmezan, cezar dresing</span><span class="p">750 RSD</span></li>
-          <li><span class="n">Šopska</span><span class="p">310 RSD</span></li>
-          <li><span class="n">Srpska</span><span class="p">320 RSD</span></li>
-          <li><span class="n">Kupus</span><span class="p">250 RSD</span></li>
-          <li><span class="n">Vitaminska</span><span class="p">390 RSD</span></li>
-          <li><span class="n">Miks zelenih salata</span><span class="p">370 RSD</span></li>
-          <li><span class="n">Grčka</span><span class="p">450 RSD</span></li>
-        </ul>
-      </div>
-      <div class="menu-sec"><h3>Prilozi</h3>
-        <ul class="dishes">
-          <li><span class="n">Pomfrit</span><span class="p">250 RSD</span></li>
-          <li><span class="n">Domaći krompir</span><span class="p">250 RSD</span></li>
-          <li><span class="n">Grilovano povrće</span><span class="p">300 RSD</span></li>
-          <li><span class="n">Prebranac</span><span class="p">250 RSD</span></li>
-        </ul>
-      </div>
-      <div class="menu-sec"><h3>Dečiji jelovnik</h3>
-        <ul class="dishes">
-          <li><span class="n">Pileći štapići u susamu</span><span class="d">Sa pomfritom i tartar sosom ili kečapom</span><span class="p">430 RSD</span></li>
-          <li><span class="n">Mini ćevapi</span><span class="d">Sa pomfritom i kečapom</span><span class="p">430 RSD</span></li>
-          <li><span class="n">Pasta po izboru</span><span class="p">430 RSD</span></li>
-          <li><span class="n">Mini burger</span><span class="p">430 RSD</span></li>
-        </ul>
-      </div>
-      <div class="menu-sec"><h3>Dezerti</h3>
-        <ul class="dishes">
-          <li><span class="n">Fini kolač sa jabukama</span><span class="d">Topao, sa kuglom sladoleda od vanile</span><span class="p">350 RSD</span></li>
-          <li><span class="n">Domaći čizkejk</span><span class="d">Zapečen, sa prelivom od šumskog voća</span><span class="p">350 RSD</span></li>
-          <li><span class="n">Tiramisu</span><span class="p">400 RSD</span></li>
-          <li><span class="n">Čoko mus sa bobicama</span><span class="p">400 RSD</span></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-</main>
-
-<!-- ============ KETERING ============ -->
-<main id="view-ketering" data-view hidden>
-  <div class="wrap page-head">
-    <h1>Ketering za firme</h1>
-    <p class="lead">Kuvana domaća jela, dostavljena topla u vašu firmu svakog radnog dana. Poručujete preko svog naloga, kad vama odgovara.</p>
-    <p style="margin-top:28px;display:flex;flex-wrap:wrap;gap:12px"><a class="btn btn-navy" href="#portal">Prijava za firme</a><a class="btn btn-line" href="#ketering" data-scroll="upit">Zatražite ponudu</a></p>
-  </div>
-  <section class="tight">
+  <section class="stone dokaz" id="gosti" data-ceka>
     <div class="wrap">
-      <ol class="steps">
-        <li><b>Otvaramo vam nalog</b><span>Dogovorimo cenu i termin dostave, a vi dobijate pristup portalu za svoju firmu.</span></li>
-        <li><b>Birate do 7 dana unapred</b><span>Jedna osoba poručuje za sve ili svako od zaposlenih bira svoj obrok. Vi odlučujete.</span></li>
-        <li><b>Menjate do 24 h ranije</b><span>Porudžbina se zaključava dan pre isporuke u 12:00. Do tada je slobodno menjate.</span></li>
-        <li><b>Stiže toplo, račun mesečno</b><span>Dovozimo u dogovoreni termin. Na kraju meseca dobijate jednu fakturu sa spiskom obroka.</span></li>
-      </ol>
+      <div class="dokaz-head">
+        <h2>Šta kažu gosti</h2>
+        <div class="ocena"><div class="ceka "><span><b>Čeka:</b> Google ocena i broj recenzija, kad potvrdite da ih upišem</span></div></div>
+      </div>
+      <div class="recenzije">
+        <div class="ceka rec"><span><b>Čeka:</b> prva recenzija gosta (tekst i ime kako piše na Google-u)</span></div>
+        <div class="ceka rec"><span><b>Čeka:</b> druga recenzija gosta</span></div>
+        <div class="ceka rec"><span><b>Čeka:</b> treća recenzija gosta</span></div>
+      </div>
+      <p class="dokaz-links"><a class="btn btn-line" href="https://maps.app.goo.gl/VH5N378zyH3riDam6" target="_blank" rel="noopener">Naš profil na Google mapama</a> <span class="ceka inline"><span><b>Čeka:</b> Instagram link</span></span></p>
     </div>
   </section>
-  <section class="paper tight">
-    <div class="wrap two">
+
+  <section class="dark alt on-dark" id="rezervacija">
+    <div class="wrap rez">
       <div>
-        <h2 style="margin-bottom:20px">Pravila ukratko</h2>
-        <table class="rules">
-          <tr><th>Poručivanje</th><td>Od 7 dana do najkasnije 24 sata pre isporuke</td></tr>
-          <tr><th>Izmene i otkazivanje</th><td>Besplatno do zaključavanja dana</td></tr>
-          <tr><th>Ko poručuje</th><td>Administrator firme za sve, ili svaki zaposleni za sebe</td></tr>
-          <tr><th>Dnevni izbor</th><td>Četiri jela, od toga jedno posno. Hleb i salata uz svaki obrok</td></tr>
-          <tr><th>Dostava</th><td>Od Užica do Sušice, ponedeljak do subote, u terminu koji izaberete</td></tr>
-          <tr><th>Plaćanje</th><td>Mesečna faktura na firmu</td></tr>
-        </table>
+        <h2>Rezervišite sto</h2>
+        <p class="lead">Najbrže je pozivom, u radno vreme restorana.</p>
+        <p><a class="tel-big" href="tel:+38163457966">063 457 966</a></p>
+        <p class="rez-note">Ponedeljak do četvrtka 08–21, petak 08–22, subota 09–22.</p>
+        <p class="ceka "><span><b>Čeka:</b> potvrda da su Viber i WhatsApp na 063 457 966. Tada ovde dodajem ta dva dugmeta.</span></p>
       </div>
-      <div>
-        <h2 style="margin-bottom:20px" id="weekTitle">Meni ove nedelje</h2>
-        <div class="tbl-wrap"><table class="tbl" id="weekMenu"></table></div>
-        <p class="note" style="margin-top:12px">Primer nedeljnog menija.</p>
-      </div>
-    </div>
-  </section>
-  <section id="upit">
-    <div class="wrap two">
-      <div>
-        <h2>Zatražite ponudu</h2>
-        <p class="lead" style="margin-top:16px">Napišite koliko vas je i gde se nalazite. Javljamo se istog dana sa cenom po obroku i predlogom termina dostave.</p>
-        <p style="margin-top:20px">Brže je telefonom: <a href="tel:+38163457966"><b>063 457 966</b></a></p>
-      </div>
-      <form class="form" id="quoteForm" novalidate>
-        <label for="qFirma">Firma<input id="qFirma" name="firma" required autocomplete="organization"></label>
-        <label for="qIme">Kontakt osoba<input id="qIme" name="ime" required autocomplete="name"></label>
-        <label for="qTel">Telefon ili mejl<input id="qTel" name="kontakt" required></label>
-        <label for="qBroj">Broj obroka dnevno (okvirno)<input id="qBroj" name="broj" type="number" min="1" inputmode="numeric"></label>
-        <label for="qNap">Napomena<textarea id="qNap" name="napomena" rows="3"></textarea></label>
-        <button class="btn btn-navy" type="submit">Pošaljite upit</button>
-        <p class="form-msg" id="quoteMsg" role="status" hidden></p>
+      <form class="form form-dark" id="rezForm" novalidate data-subject="Upit za rezervaciju stola">
+        <h3>Ili ostavite upit</h3>
+        <div class="row2">
+          <label for="rIme">Ime<input id="rIme" name="Ime" required autocomplete="name" placeholder="Ime i prezime"></label>
+          <label for="rTel">Telefon<input id="rTel" name="Telefon" required type="tel" autocomplete="tel" inputmode="tel" placeholder="06x xxx xxx"></label>
+        </div>
+        <div class="row3">
+          <label for="rDatum">Datum<input id="rDatum" name="Datum" required type="date"></label>
+          <label for="rVreme">Vreme<input id="rVreme" name="Vreme" required type="time" step="900"></label>
+          <label for="rBroj">Broj osoba<input id="rBroj" name="Broj osoba" required type="number" min="1" max="200" inputmode="numeric" placeholder="4"></label>
+        </div>
+        <button class="btn btn-gold" type="submit">Pošaljite upit za rezervaciju</button>
+        <p class="form-hint">Upit nije potvrda rezervacije dok vam se ne javimo.</p>
+        <p class="form-msg" role="status" hidden></p>
       </form>
     </div>
   </section>
-</main>
 
-<footer class="dark on-dark" id="kontakt" style="padding-top:72px">
-  <div class="wrap contact">
-    <div><h2>Vidimo se kod česme</h2><p style="margin-top:14px;max-width:32ch">Za rezervacije, proslave i ketering pozovite nas ili pišite.</p></div>
-    <div><h3>Adresa</h3><p>Stari put 72A<br>Drijetanj, 31000 Užice</p><p style="margin-top:8px"><a href="https://maps.app.goo.gl/VH5N378zyH3riDam6" target="_blank" rel="noopener">Otvori u Google mapama</a></p></div>
-    <div><h3>Kontakt</h3><p><a href="tel:+38163457966">063 457 966</a><br><a href="mailto:restorankodcesme@gmail.com">restorankodcesme@gmail.com</a></p></div>
-    <div><h3>Radno vreme</h3>
-      <table><tr><td>Pon–Čet</td><td>08–21</td></tr><tr><td>Petak</td><td>08–22</td></tr><tr><td>Subota</td><td>09–22</td></tr><tr><td>Nedelja</td><td>Zatvoreno</td></tr></table>
+  <section class="stone kontakt" id="kontakt">
+    <div class="wrap kontakt-grid">
+      <div>
+        <h2>Vidimo se kod česme</h2>
+        <dl class="kontakt-list">
+          <div><dt>Adresa</dt><dd>Stari put 72A, Bela Zemlja<br>Drijetanj, 31000 Užice<br><a href="https://maps.app.goo.gl/VH5N378zyH3riDam6" target="_blank" rel="noopener">Otvori u Google mapama</a></dd></div>
+          <div><dt>Telefon</dt><dd><a href="tel:+38163457966">063 457 966</a></dd></div>
+          <div><dt>Mejl</dt><dd><a href="mailto:restorankodcesme@gmail.com">restorankodcesme@gmail.com</a></dd></div>
+          <div><dt>Radno vreme</dt><dd><table class="hours"><tr><td>Ponedeljak–četvrtak</td><td>08–21</td></tr><tr><td>Petak</td><td>08–22</td></tr><tr><td>Subota</td><td>09–22</td></tr><tr><td>Nedelja</td><td>Zatvoreno</td></tr></table></dd></div>
+        </dl>
+      </div>
+      <div class="mapa">
+        <iframe title="Restoran Kod Česme na mapi" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=43.8293121,19.8031832&z=15&hl=sr&output=embed"></iframe>
+      </div>
     </div>
+  </section>
+</main>
+<footer class="foot-bar on-dark">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/logo-96.webp" width="40" height="40" alt="" loading="lazy"> Kod Česme</a>
+    <p>Stari put 72A, Bela Zemlja, 31000 Užice · <a href="tel:+38163457966">063 457 966</a></p>
+    <nav aria-label="Donja navigacija"><a href="/jelovnik">Jelovnik</a><a href="/ketering">Ketering za firme</a><a href="/#rezervacija">Rezervacija</a><a href="/#kontakt">Kontakt</a><a href="/#portal">Prijava za firme</a></nav>
+    <p class="copy">© 2026 Restoran Kod Česme</p>
   </div>
-  <div class="wrap foot"><span>© <span id="year"></span> Restoran Kod Česme</span><a href="#portal">Prijava za firme</a></div>
 </footer>
-
 <div class="callbar">
-  <a class="btn btn-navy" href="tel:+38163457966">Pozovi</a>
-  <a class="btn btn-line" href="#ketering">Ketering</a>
+  <a class="btn btn-navy" href="tel:+38163457966">Pozovi 063 457 966</a>
+  <a class="btn btn-line" href="/jelovnik">Jelovnik</a>
 </div>
 </div>
 
-<!-- ============ PORTAL ============ -->
 <div id="portal" class="portal" hidden></div>
-
-<script src="app.js"></script>
+<script src="/app.js" defer></script>
 </body>
 </html>
