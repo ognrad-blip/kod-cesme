@@ -437,3 +437,13 @@ img.cut.tilting{animation:none;transform:rotateX(var(--rx,0deg)) rotateY(var(--r
   .reel-row figure{width:62vw;max-width:260px}
 }
 @keyframes reelX{to{transform:translateX(calc(-50% - 6px))}}
+
+/* full-width photo band with slow moving background */
+.toast{position:relative;overflow:hidden;padding:0;min-height:min(78vh,680px);display:grid;place-items:center;text-align:center;color:#fff;isolation:isolate}
+.toast-bg{position:absolute;inset:-6%;z-index:-2;background:url(img/zdravica.jpg) 50% 46%/cover no-repeat;animation:toastDrift 28s ease-in-out infinite alternate;will-change:transform}
+@keyframes toastDrift{from{transform:scale(1.02) translate(-1.5%,1%)}to{transform:scale(1.14) translate(1.5%,-1.5%)}}
+.toast::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(11,38,32,.78),rgba(11,38,32,.64) 45%,rgba(11,38,32,.82))}
+.toast .wrap{padding-top:96px;padding-bottom:96px}
+.toast h2{font-size:clamp(2.6rem,6vw,4.6rem);color:#fff;letter-spacing:.02em;text-shadow:0 2px 24px rgba(0,0,0,.45)}
+.toast p{max-width:44ch;margin:18px auto 32px;font-size:1.2rem;color:rgba(255,255,255,.92);text-shadow:0 1px 14px rgba(0,0,0,.5)}
+@media (max-width:860px){.toast{min-height:70vh}.toast-bg{background-position:50% 50%}}
