@@ -41,5 +41,8 @@
       "destination": "/portal",
       "permanent": false
     }
+  ],
+  "regions": [
+    "fra1"
   ]
 }
