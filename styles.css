@@ -331,3 +331,18 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.95rem}
 @media (min-width:861px){.slides{max-width:min(520px,58vh)}}
 @media (max-width:860px){.slides{max-width:280px}.hero-photo{gap:22px}}
 .slides{width:100%}
+
+/* cut-out plates floating on the background */
+.cut{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 28px 26px rgba(0,0,0,.5));border-radius:0;outline:0;box-shadow:none}
+.today .cut{max-width:400px;margin:0 auto}
+.feature figure img.cut{aspect-ratio:1;border-radius:0;max-width:320px;margin:0 auto}
+.feature figcaption{padding-top:14px}
+.split img.cut{border-radius:0;max-width:440px;margin:0 auto;aspect-ratio:1}
+.slides.cutouts{overflow:visible;aspect-ratio:1;max-width:none;animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.slides.cutouts img{object-fit:contain;filter:drop-shadow(0 36px 30px rgba(0,0,0,.55));transform:scale(.94) rotate(-6deg);transition:opacity .9s ease,transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.slides.cutouts img.on{transform:none;animation:floaty 6s ease-in-out 1.4s infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.hero-photo{padding:0}
+@media (min-width:861px){.hero .wrap{grid-template-columns:1.05fr .95fr}}
+@media (min-width:861px){.slides.cutouts{max-width:min(600px,66vh)}}
+@media (max-width:860px){.slides.cutouts{max-width:320px}.today .cut,.split img.cut{max-width:300px}}
