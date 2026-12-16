@@ -1,9 +1,11 @@
 // Prijava PIN-om.
 //  GET  ?t=<token iz ličnog linka>     -> { name, firm }
-//  POST { t, pin }                     -> postavlja PIN (prvi ulaz ili novi link)  -> { code }
-//  POST { phone, pin }                 -> obična prijava                            -> { code }
-// "code" pregledač menja za sesiju (supabase.auth.verifyOtp); sesija traje dok se osoba ne odjavi.
-const { admin, normPhone, send, body, clean, sha, validPin, hashPin, checkPin, sessionCode, MAX_FAILS } = require('./_lib');
+//  POST { t, pin }                     -> postavlja PIN (prvi ulaz ili novi link)  -> { device, access_token, expires_at }
+//  POST { phone, pin }                 -> obična prijava                            -> isto
+//  POST { device }                     -> nova propusnica za već prijavljen uređaj  -> { access_token, expires_at }
+//  POST { device, logout: true }       -> odjava ovog uređaja
+// Uređaj ostaje prijavljen dok se osoba ne odjavi, ne dobije novi link ili joj se nalog ne ugasi.
+const { admin, normPhone, send, body, clean, sha, validPin, hashPin, checkPin, openDevice, refreshDevice, closeDevices, MAX_FAILS } = require('./_lib');
 
 async function linkRow(sb, t) {
   if (!t) return null;
@@ -26,6 +28,11 @@ module.exports = async (req, res) => {
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Nepodržano.' });
     const b = body(req);
+    if (b.device) {
+      if (b.logout) { await sb.from('devices').delete().eq('token_hash', sha(String(b.device))); return send(res, 200, { ok: true }); }
+      const s = await refreshDevice(sb, String(b.device));
+      return s ? send(res, 200, s) : send(res, 401, { error: 'Prijavite se ponovo.' });
+    }
     if (!validPin(b.pin)) return send(res, 400, { error: 'PIN ima tačno 4 cifre.' });
 
     if (b.t) {
@@ -34,8 +41,8 @@ module.exports = async (req, res) => {
       await sb.from('pins').upsert({ user_id: r.p.id, pin_hash: hashPin(b.pin), fails: 0, updated_at: new Date().toISOString() });
       await sb.from('profiles').update({ pin_set: true }).eq('id', r.p.id);
       await sb.from('access_links').update({ used_at: new Date().toISOString() }).eq('token_hash', r.l.token_hash);
-      const { data: u } = await sb.auth.admin.getUserById(r.p.id);
-      return send(res, 200, { code: await sessionCode(sb, u.user.email) });
+      await closeDevices(sb, r.p.id);   // novi PIN odjavljuje sve stare uređaje
+      return send(res, 200, await openDevice(sb, r.p.id));
     }
 
     const phone = normPhone(b.phone);
@@ -53,8 +60,7 @@ module.exports = async (req, res) => {
       return send(res, 401, { error: fails >= MAX_FAILS ? 'PIN je zaključan posle 5 pogrešnih pokušaja. Zamolite administratora firme da vam pošalje novi link.' : WRONG + ` Ostalo pokušaja: ${MAX_FAILS - fails}.` });
     }
     if (pin.fails) await sb.from('pins').update({ fails: 0 }).eq('user_id', p.id);
-    const { data: u } = await sb.auth.admin.getUserById(p.id);
-    return send(res, 200, { code: await sessionCode(sb, u.user.email) });
+    return send(res, 200, await openDevice(sb, p.id));
   } catch (e) {
     return send(res, 500, { error: 'Greška na serveru: ' + e.message });
   }

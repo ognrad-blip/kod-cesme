@@ -4,7 +4,7 @@
 //  deactivate  { person_id }                         -> nalog ugašen, buduće porudžbine obrisane
 //  activate    { person_id }
 //  delete      { person_id }   samo restoran, samo ugašen nalog
-const { admin, normPhone, phoneEmail, send, caller, body, clean, randomPassword, newLink } = require('./_lib');
+const { admin, normPhone, phoneEmail, send, caller, body, clean, randomPassword, newLink, closeDevices } = require('./_lib');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Samo POST.' });
@@ -45,6 +45,7 @@ module.exports = async (req, res) => {
       await sb.from('profiles').update({ active: false }).eq('id', p.id);
       await sb.auth.admin.updateUserById(p.id, { ban_duration: '876000h' });
       await sb.from('access_links').delete().eq('user_id', p.id);
+      await closeDevices(sb, p.id);
       const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
       await sb.from('orders').delete().eq('employee_id', p.id).gte('day', tomorrow);
       return send(res, 200, { ok: true });

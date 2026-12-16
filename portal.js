@@ -50,11 +50,33 @@
   const say = (msg, err) => { st.msg = err ? null : msg; st.err = err ? msg : null; };
   const rpcErr = e => (e && e.message ? e.message.replace(/^.*?: /, '') : 'Nešto nije u redu. Pokušajte ponovo.');
 
+  /* ---------- prijava na uređaju ----------
+     Posle PIN-a uređaj čuva svoj ključ; njime od servera dobija kratkotrajnu propusnicu za bazu i sam je obnavlja. */
+  const SKEY = 'kc-uredjaj';
+  let sess = null;
+  try { sess = JSON.parse(localStorage.getItem(SKEY)); } catch (e) { }
+  const keep = s => { sess = s; try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) { } };
+  const userId = () => { try { return JSON.parse(atob(sess.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { return null; } };
+  let renewing = null;
+  async function token() {
+    if (!sess) return null;
+    if (sess.access_token && sess.expires_at - 90 > Date.now() / 1000) return sess.access_token;
+    if (!renewing) renewing = (async () => {
+      try {
+        const r = await fetch('/api/ulaz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: sess.device }) });
+        if (r.status === 401) { keep(null); return; }
+        if (r.ok) { const j = await r.json(); keep(Object.assign({}, sess, j)); }
+      } catch (e) { }
+    })().finally(() => { renewing = null; });
+    await renewing;
+    return sess ? sess.access_token : null;
+  }
+
   async function api(path, payload) {
-    const { data: s } = await sb.auth.getSession();
+    const tk = await token();
     const r = await fetch('/api/' + path, {
       method: payload ? 'POST' : 'GET',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, s.session ? { Authorization: 'Bearer ' + s.session.access_token } : {}),
+      headers: Object.assign({ 'Content-Type': 'application/json' }, tk ? { Authorization: 'Bearer ' + tk } : {}),
       body: payload ? JSON.stringify(payload) : undefined
     });
     let j = {};
@@ -164,20 +186,13 @@
   function loginView() {
     return shell(`<div class="login">
       <h1>Prijava za firme</h1>
-      ${st.emailLogin ? `<p class="lead">Prijava za restoran: mejl i lozinka.</p>
-      <form class="p-form" id="emailForm" autocomplete="on">
-        <label>Mejl<input name="email" type="email" autocomplete="username" required></label>
-        <label>Lozinka<input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="btn btn-navy" type="submit">Prijavi se</button>
-        <p class="note"><button class="linkbtn plain" type="button" data-act="login-mode">Nazad na prijavu telefonom i PIN-om</button></p>
-      </form>` : `<p class="lead">Upišite broj mobilnog telefona i PIN od 4 cifre koji ste izabrali kad ste prvi put otvorili lični link.</p>
+      <p class="lead">Upišite broj mobilnog telefona i PIN od 4 cifre koji ste izabrali kad ste prvi put otvorili lični link.</p>
       <form class="p-form" id="loginForm" autocomplete="on">
         <label>Broj mobilnog telefona<input name="phone" type="tel" autocomplete="tel" required placeholder="065 123 4567"></label>
         <label>PIN<input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required placeholder="••••"></label>
         <button class="btn btn-navy" type="submit">Prijavi se</button>
         <p class="note">Zaboravili ste PIN? Zamolite administratora firme da vam pošalje novi lični link.</p>
-        <p class="note"><button class="linkbtn plain" type="button" data-act="login-mode">Prijava mejlom (za restoran)</button></p>
-      </form>`}
+      </form>
       <p class="note" style="margin-top:28px">Vaša firma još ne poručuje kod nas? <a href="/ketering">Pogledajte ponudu za firme</a>.</p>
     </div>`);
   }
@@ -215,10 +230,8 @@
         <p class="note">Ako se nekad odjavite, prijavljujete se brojem telefona i ovim PIN-om.</p>
       </form>`}</div>`);
   }
-  async function enterWithCode(code) {
-    let r = await sb.auth.verifyOtp({ token_hash: code, type: 'magiclink' });
-    if (r.error) r = await sb.auth.verifyOtp({ token_hash: code, type: 'email' });
-    if (r.error) throw r.error;
+  function enterWith(r) {
+    keep({ device: r.device, access_token: r.access_token, expires_at: r.expires_at });
     history.replaceState(null, '', '/portal');
     return start();
   }
@@ -243,10 +256,7 @@
   }
 
   function passwordForm() {
-    if (me && me.phone) return `<div class="p-form"><h2 style="font-size:1.3rem">PIN</h2><p class="note">Ostajete prijavljeni na ovom telefonu. Za novi PIN zamolite ${me.role === 'employee' ? 'administratora firme' : 'restoran ili drugog administratora'} da vam pošalje novi lični link.</p></div>`;
-    return `<form class="p-form" id="pwForm"><h2 style="font-size:1.3rem">Promena lozinke</h2>
-      <label>Nova lozinka (bar 6 znakova)<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
-      <button class="btn btn-line btn-sm" type="submit">Promeni lozinku</button></form>`;
+    return `<div class="p-form"><h2 style="font-size:1.3rem">PIN</h2><p class="note">Ostajete prijavljeni na ovom uređaju dok se ne odjavite. Za novi PIN zamolite ${me.role === 'employee' ? 'administratora firme' : 'restoran ili drugog administratora'} da vam pošalje novi lični link; tada se odjavljuju svi vaši stari uređaji.</p></div>`;
   }
 
   /* ---------- ZAPOSLENI ---------- */
@@ -596,7 +606,11 @@
       return act(() => rpc('set_bulk_qty', { p_day: st.day, p_dish: t.dataset.dish, p_qty: Math.max(0, cur + Number(t.dataset.step)) }));
     }
     if (!a) return;
-    if (a === 'logout') { await sb.auth.signOut(); me = null; firm = null; st.tab = null; return render(); }
+    if (a === 'logout') {
+      const dv = sess && sess.device; keep(null); me = null; firm = null; st.tab = null; render();
+      if (dv) fetch('/api/ulaz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dv, logout: true }) }).catch(() => { });
+      return;
+    }
     if (a === 'copy') { try { await navigator.clipboard.writeText(t.dataset.text); say('Kopirano.'); } catch (x) { say('Kopiranje nije uspelo; označite tekst i kopirajte ručno.', true); } return render(); }
     if (a === 'refresh') return act(async () => { });
     if (a === 'print') return window.print();
@@ -607,7 +621,6 @@
       const p = personById(t.dataset.person);
       return act(async () => { const r = await api('nalog', { action: 'link', person_id: p.id }); st.cred = { firm: p.firm_id || 'staff', name: p.full_name, phone: p.phone, token: r.token }; window.scrollTo(0, 0); });
     }
-    if (a === 'login-mode') { st.emailLogin = !st.emailLogin; return render(); }
     if (a === 'deactivate') {
       const p = personById(t.dataset.person);
       if (!confirm('Ugasiti nalog: ' + p.full_name + '? Više ne može da se prijavi, a njegovi obroci od sutra se brišu.')) return;
@@ -663,20 +676,15 @@
   P.addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target, fd = new FormData(f), v = k => String(fd.get(k) || '').trim();
-    if (f.id === 'loginForm' || f.id === 'pinForm' || f.id === 'regForm' || f.id === 'emailForm') {
+    if (f.id === 'loginForm' || f.id === 'pinForm' || f.id === 'regForm') {
       const btn = $('button[type=submit]', f); btn.dataset.txt = btn.textContent; btn.disabled = true; btn.textContent = 'Samo trenutak…';
       try {
-        if (f.id === 'emailForm') {
-          const { error } = await sb.auth.signInWithPassword({ email: v('email').toLowerCase(), password: String(fd.get('password')) });
-          if (error) throw new Error(/invalid/i.test(error.message) ? 'Pogrešan mejl ili lozinka.' : error.message);
-          return start();
-        }
         if (!/^\d{4}$/.test(v('pin'))) throw new Error('PIN ima tačno 4 cifre.');
         if (f.id === 'pinForm' && v('pin') !== v('pin2')) throw new Error('PIN-ovi se ne poklapaju. Upišite isti PIN dva puta.');
         const r = f.id === 'pinForm' ? await api('ulaz', { t: v('t'), pin: v('pin') })
           : f.id === 'regForm' ? await api('registracija', { kod: v('kod'), full_name: v('full_name'), phone: v('phone'), pin: v('pin') })
           : await api('ulaz', { phone: v('phone'), pin: v('pin') });
-        return enterWithCode(r.code);
+        return enterWith(r);
       } catch (x) { return formErr(f, x.message); }
     }
     if (f.classList.contains('alg-form')) {
@@ -687,7 +695,6 @@
         st.open['alg-' + pid] = false;
       }, 'Alergeni su sačuvani.');
     }
-    if (f.id === 'pwForm') return act(async () => { const { error } = await sb.auth.updateUser({ password: String(fd.get('password')) }); if (error) throw error; }, 'Lozinka je promenjena.');
     if (f.id === 'addPerson') {
       return act(async () => {
         const r = await api('nalog', { action: 'create', full_name: v('full_name'), phone: v('phone'), role: v('role'), firm_id: f.dataset.firm });
@@ -728,12 +735,13 @@
 
   /* ---------- početak ---------- */
   async function start() {
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { me = null; return render(); }
-    const { data: p, error } = await sb.from('profiles').select('*').eq('id', data.session.user.id).maybeSingle();
+    const uid = (await token()) && userId();
+    if (!uid) { me = null; return render(); }
+    const { data: p, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
     if (error || !p || !p.active) {
-      await sb.auth.signOut(); me = null;
-      say(error ? 'Ne mogu da učitam nalog. Pokušajte ponovo.' : 'Ovaj nalog nije aktivan. Javite se administratoru firme.', true);
+      if (!error) keep(null);
+      me = null;
+      say(error ? 'Ne mogu da učitam nalog. Proverite internet i osvežite stranicu.' : 'Ovaj nalog nije aktivan. Javite se administratoru firme.', true);
       return render();
     }
     me = p;
@@ -747,13 +755,14 @@
     let cfg;
     try { cfg = await (await fetch('/api/config')).json(); if (!cfg.url) throw new Error(cfg.error); }
     catch (e) { P.innerHTML = shell('<div class="login"><h1>Portal trenutno ne radi</h1><p class="lead">Pokušajte malo kasnije ili nas pozovite na 063 457 966.</p></div>'); return; }
-    sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'kc-portal' } });
+    // Baza dobija našu propusnicu; kad nema prijave, ide javni ključ (koji ne vidi ništa).
+    sb = window.supabase.createClient(cfg.url, cfg.key, { accessToken: async () => (await token()) || cfg.key });
+    try { localStorage.removeItem('kc-portal'); } catch (e) { }
     const u = location.hash.match(/^#ulaz\/([\w-]+)/);
-    if (u) return pinView(u[1]);
+    if (u) { keep(null); return pinView(u[1]); }
     const m = location.hash.match(/^#poziv\/([\w-]+)/);
     if (m) {
-      const { data } = await sb.auth.getSession();
-      if (!data.session) return registerView(m[1]);
+      if (!sess) return registerView(m[1]);
       history.replaceState(null, '', '/portal');
     }
     start();

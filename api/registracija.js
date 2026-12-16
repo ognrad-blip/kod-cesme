@@ -1,7 +1,7 @@
 // Zaposleni se sam prijavljuje preko zajedničkog linka svoje firme (/portal#poziv/<kod>) i bira PIN.
 //  GET  ?kod=...                              -> { firm }
-//  POST { kod, full_name, phone, pin }        -> { code }  (pregledač ga menja za sesiju)
-const { admin, normPhone, phoneEmail, send, body, clean, randomPassword, validPin, hashPin, sessionCode } = require('./_lib');
+//  POST { kod, full_name, phone, pin }        -> { device, access_token, expires_at }
+const { admin, normPhone, phoneEmail, send, body, clean, randomPassword, validPin, hashPin, openDevice } = require('./_lib');
 
 module.exports = async (req, res) => {
   const sb = admin();
@@ -27,6 +27,6 @@ module.exports = async (req, res) => {
     if (e2) { await sb.auth.admin.deleteUser(u.user.id); return send(res, 400, { error: e2.message }); }
     await sb.from('pins').insert({ user_id: u.user.id, pin_hash: hashPin(b.pin) });
     await sb.from('profiles').update({ pin_set: true }).eq('id', u.user.id);
-    send(res, 200, { code: await sessionCode(sb, u.user.email) });
+    send(res, 200, await openDevice(sb, u.user.id));
   } catch (e) { send(res, 500, { error: 'Greška na serveru: ' + e.message }); }
 };
