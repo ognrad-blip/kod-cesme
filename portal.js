@@ -607,7 +607,7 @@
     }
     if (!a) return;
     if (a === 'logout') {
-      const dv = sess && sess.device; keep(null); me = null; firm = null; st.tab = null; render();
+      const dv = sess && sess.device; keep(null); me = null; firm = null; Object.assign(st, { tab: null, day: null, week: 0, month: null, cred: null, open: {}, firm: null, edit: null, menuKey: null }); monthCache.key = null; render();
       if (dv) fetch('/api/ulaz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dv, logout: true }) }).catch(() => { });
       return;
     }
