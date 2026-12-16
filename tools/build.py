@@ -227,7 +227,7 @@ def pocetna():
             {'@type': 'OpeningHoursSpecification', 'dayOfWeek': 'Friday', 'opens': '08:00', 'closes': '22:00'},
             {'@type': 'OpeningHoursSpecification', 'dayOfWeek': 'Saturday', 'opens': '09:00', 'closes': '22:00'}]}
     return head('Restoran Kod Česme | Domaća kuhinja na Beloj Zemlji kod Užica',
-                'Restoran Kod Česme na Beloj Zemlji kod Užica. Domaća kuhinja, sveže svakog dana. Rezervacije na 063 457 966. Dostava od Užica do Sušice i ketering kuvanih jela za firme.',
+                'Restoran Kod Česme na Beloj Zemlji kod Užica. Domaće, al’ malo drugačije: sveža klopa svaki dan. Rezervacije na 063 457 966. Dostava od Užica do Sušice i ketering kuvanih jela za firme.',
                 '/', ld, '<link rel="preload" as="image" href="/img/k-mesna-plata-608.webp" imagesrcset="/img/k-mesna-plata-400.webp 400w, /img/k-mesna-plata-608.webp 608w" imagesizes="(max-width:860px) 270px, min(500px, 56vh)" fetchpriority="high">\n') + f'''<body class="public">
 <div id="site">
 {header('pocetna')}
@@ -235,7 +235,7 @@ def pocetna():
   <div class="hero on-dark">
     <div class="wrap">
       <div>
-        <h1 class="split hero-title" aria-label="Domaća kuhinja! Kod Česme! (sveža klopa svaki dan)"><span class="w l1" aria-hidden="true"><span>Domaća kuhinja!</span></span><span class="w l2" aria-hidden="true"><span>Kod Česme!</span></span><span class="w l3" aria-hidden="true"><span>(sveža klopa svaki dan)</span></span></h1>
+        <h1 class="split hero-title" aria-label="Domaće, al’ malo drugačije! Kod Česme! (sveža klopa svaki dan)"><span class="w l1" aria-hidden="true"><span>Domaće,<br>al’ malo drugačije!</span></span><span class="w l2" aria-hidden="true"><span>Kod Česme!</span></span><span class="w l3" aria-hidden="true"><span>(sveža klopa svaki dan)</span></span></h1>
         <p class="lead">Restoran na Beloj Zemlji. Kuvamo onako kako se kuva kod kuće, a firmama nudimo i poseban meni, koji dostavljamo od Užica do Sušice.</p>
         <div class="cta">
           <a class="btn btn-gold" href="#rezervacija">Rezervišite sto</a>

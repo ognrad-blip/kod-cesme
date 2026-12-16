@@ -658,3 +658,4 @@ a.ocena small{display:block;font-size:1rem;color:var(--muted);text-decoration:un
 .hero h1.hero-title .l2>span{animation-delay:.12s}
 .hero h1.hero-title .l3>span{animation-delay:.24s}
 @media (max-width:860px){.hero h1.hero-title{font-size:min(3.1rem,12.6vw)}.hero h1.hero-title .l2{margin-left:.8em}.hero h1.hero-title .l3{margin-left:1.6em}}
+.hero h1.hero-title .l1{width:auto;white-space:normal;text-wrap:balance;font-size:.8em}
