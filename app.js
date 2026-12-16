@@ -1,0 +1,293 @@
+/* Kod Česme: sajt + portal za firme (prototip, podaci se čuvaju samo u ovom pregledaču) */
+(function () {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rsd = n => n.toLocaleString('sr-Latn-RS') + ' RSD';
+  const DAYS = ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Petak', 'Subota'];
+  const DSHORT = ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub'];
+  const MONTHS = ['januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'];
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const longDate = d => DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
+
+  /* ---------- Nedeljni meni (primer) ---------- */
+  const D = (id, name, desc, price, tags) => ({ id, name, desc, price, tags: tags || [] });
+  const MENU = {
+    1: [D('pas', 'Pasulj sa kobasicom', 'Kuvan na tihoj vatri, domaća kobasica', 690), D('med', 'Pileći medaljoni', 'U sosu od pršute i pečuraka, pire', 790, ['rec']), D('pap', 'Punjene paprike', 'Mleveno meso i pirinač, paradajz sos', 720), D('pre', 'Prebranac', 'Zapečen pasulj sa lukom', 590, ['posno'])],
+    2: [D('sar', 'Sarma', 'Kiseli kupus, mešano meso, suva rebra', 750, ['rec']), D('cev', 'Ćevapi u kajmak sosu', 'Sa pečenim krompirom', 820), D('ppa', 'Pileći paprikaš', 'Sa noklicama', 690), D('djv', 'Đuveč sa povrćem', 'Paprika, patlidžan, tikvica, pirinač', 590, ['posno'])],
+    3: [D('gul', 'Goveđi gulaš', 'Sa pire krompirom', 820), D('rol', 'Zlatiborski rol', 'Vešalica u sosu od kajmaka, pire', 890, ['rec']), D('mus', 'Musaka od krompira', 'Zapečena, sa kiselim mlekom', 690), D('psr', 'Posna sarma', 'Sa pirinčem i orasima', 620, ['posno'])],
+    4: [D('pod', 'Podvarak sa svinjetinom', 'Kupus iz rerne, pečenje', 760), D('bat', 'Pileći batak iz rerne', 'Sa mladim krompirom', 720), D('gra', 'Grašak sa junetinom', 'Šargarepa, mirođija', 740), D('kro', 'Krompir paprikaš', 'Posan, sa dimljenom paprikom', 560, ['posno'])],
+    5: [D('pst', 'Pastrmka na žaru', 'Blitva sa krompirom, limun', 890, ['posno', 'rec']), D('svk', 'Svadbarski kupus', 'Tri vrste mesa, zemljani lonac', 790), D('cuf', 'Ćufte u paradajz sosu', 'Sa pire krompirom', 720), D('pre', 'Prebranac', 'Zapečen pasulj sa lukom', 590, ['posno'])],
+    6: [D('tel', 'Teleća čorba i pita', 'Čorba, parče domaće pite sa sirom', 690), D('ros', 'Mešano meso sa roštilja', 'Ćevapi, kobasica, pileći file', 920, ['rec']), D('fil', 'Pileći file na žaru', 'Grilovano povrće', 760), D('ppp', 'Posne punjene paprike', 'Pirinač i povrće', 590, ['posno'])]
+  };
+  const menuFor = d => MENU[d.getDay()] || [];
+  const tagHtml = t => t.map(x => x === 'posno' ? '<span class="tag">Posno</span>' : '<span class="tag rec">Preporuka</span>').join('');
+
+  /* ---------- Javni sajt ---------- */
+  const now = new Date();
+  $('#year').textContent = now.getFullYear();
+  (function openNow() {
+    const h = { 0: null, 1: [8, 21], 2: [8, 21], 3: [8, 21], 4: [8, 21], 5: [8, 22], 6: [9, 22] }[now.getDay()];
+    const t = now.getHours() + now.getMinutes() / 60;
+    let txt;
+    if (!h) txt = 'Nedeljom ne radimo';
+    else if (t >= h[0] && t < h[1]) txt = '<b>Otvoreno</b> danas do ' + h[1] + ':00';
+    else txt = 'Danas radimo ' + String(h[0]).padStart(2, '0') + ':00–' + h[1] + ':00';
+    $('#openNow').innerHTML = txt;
+  })();
+  (function today() {
+    $('#todayDate').textContent = longDate(now);
+    const m = menuFor(now);
+    $('#todayList').innerHTML = m.length
+      ? m.map(x => `<li><span class="n">${x.name}${tagHtml(x.tags)}</span><span class="d">${x.desc}</span><span class="p">${rsd(x.price)}</span></li>`).join('')
+      : '<li><span class="n">Nedeljom ne radimo</span><span class="d">Vidimo se u ponedeljak od 08:00.</span></li>';
+  })();
+  (function weekMenu() {
+    let h = '<thead><tr><th>Dan</th><th>Jela</th></tr></thead><tbody>';
+    for (let i = 1; i <= 6; i++) h += `<tr><td><b>${DAYS[i]}</b></td><td>${MENU[i].map(x => x.name).join(', ')}</td></tr>`;
+    $('#weekMenu').innerHTML = h + '</tbody>';
+  })();
+  $('#menuBtn').addEventListener('click', e => {
+    const open = $('#nav').classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', open);
+  });
+  $('#quoteForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.currentTarget, msg = $('#quoteMsg');
+    const missing = ['firma', 'ime', 'kontakt'].filter(n => !f.elements[n].value.trim());
+    msg.hidden = false;
+    msg.textContent = missing.length
+      ? 'Upišite firmu, kontakt osobu i telefon ili mejl da bismo mogli da vam se javimo.'
+      : 'Ovo je probna verzija sajta, pa upit još ne stiže restoranu. Do tada nas pozovite na 063 457 966.';
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-scroll]');
+    if (!a) return;
+    e.preventDefault();
+    $('#nav').classList.remove('open');
+    const el = document.getElementById(a.dataset.scroll);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  /* ---------- Ruter ---------- */
+  const VIEWS = ['pocetna', 'meni', 'ketering', 'portal'];
+  function route(force, keepScroll) {
+    let v = typeof force === 'string' ? force : location.hash.replace('#', '');
+    if (!VIEWS.includes(v)) v = 'pocetna';
+    const isPortal = v === 'portal';
+    $('#site').hidden = isPortal;
+    $('#portal').hidden = !isPortal;
+    document.body.classList.toggle('public', !isPortal);
+    if (isPortal) renderPortal();
+    else {
+      $$('[data-view]').forEach(m => m.hidden = m.id !== 'view-' + v);
+      $$('[data-nav]').forEach(a => a.dataset.nav === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    }
+    $('#nav').classList.remove('open');
+    if (!keepScroll) window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', () => route());
+
+  /* ---------- Portal: stanje ---------- */
+  const KEY = 'kc-portal-v1';
+  const SLOTS = ['11:00–11:30', '11:30–12:00', '12:00–12:30', '12:30–13:00', '13:00–13:30'];
+  const MIN_MEALS = 5;
+  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dayList = [];
+  for (let i = 0; i <= 7; i++) { const d = addDays(today0, i); if (d.getDay() !== 0) dayList.push(iso(d)); }
+  const cutoff = ds => { const d = fromIso(ds); d.setHours(12, 0, 0, 0); return addDays(d, -1); };
+  const locked = ds => new Date() >= cutoff(ds);
+  const cutoffText = ds => { const c = cutoff(ds); return DAYS[c.getDay()].toLowerCase() + ' ' + c.getDate() + '. ' + MONTHS[c.getMonth()] + ' u 12:00'; };
+
+  function seed() {
+    const emps = ['Jelena S.', 'Marko P.', 'Ana D.', 'Nikola T.', 'Ivana M.', 'Stefan J.', 'Milica R.', 'Dušan K.'].map((name, i) => ({ id: 'e' + (i + 1), name }));
+    const orders = {};
+    dayList.slice(0, 4).forEach((ds, di) => {
+      const m = menuFor(fromIso(ds)); const o = { emp: {}, qty: {}, note: {} };
+      emps.forEach((e, i) => { if ((i + di) % 5 !== 4) o.emp[e.id] = m[(i * 3 + di) % m.length].id; });
+      if (di === 0) o.note.e3 = 'Bez luka';
+      orders[ds] = o;
+    });
+    return { firm: 'Vaša firma d.o.o.', mode: 'self', slot: SLOTS[2], emps, me: 'e1', orders, nextId: 9 };
+  }
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !S.emps) S = seed();
+  let role = null, sel = dayList.find(d => !locked(d)) || dayList[0], justSaved = false;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } justSaved = true; };
+  const ord = ds => S.orders[ds] || (S.orders[ds] = { emp: {}, qty: {}, note: {} });
+  const empCount = (ds, id) => S.mode === 'self' ? S.emps.filter(e => ord(ds).emp[e.id] === id).length : 0;
+  const total = (ds, id) => empCount(ds, id) + (ord(ds).qty[id] || 0);
+  const dayTotal = ds => menuFor(fromIso(ds)).reduce((a, x) => a + total(ds, x.id), 0);
+  const dayAmount = ds => menuFor(fromIso(ds)).reduce((a, x) => a + total(ds, x.id) * x.price, 0);
+
+  /* druge firme (primer) za pregled kuhinje */
+  const OTHERS = [{ name: 'Primer Metal d.o.o.', addr: 'Bela Zemlja', slot: SLOTS[1] }, { name: 'Primer Plast d.o.o.', addr: 'Sevojno', slot: SLOTS[3] }];
+  const otherQty = (fi, ds, di) => { let h = 7 + fi * 31 + di * 17; for (const c of ds) h = (h * 33 + c.charCodeAt(0)) % 9973; return (h % 7) + (fi === 0 ? 3 : 1); };
+
+  /* ---------- Portal: prikaz ---------- */
+  const P = $('#portal');
+  function shell(inner, who) {
+    return `<div class="demo-strip"><div class="wrap">Probna verzija portala. Podaci su primer i čuvaju se samo u ovom pregledaču.</div></div>
+    <header class="p-top on-dark"><div class="wrap">
+      <a class="brand" href="#pocetna"><img src="img/logo.png" alt=""> Kod Česme <span style="opacity:.6;font-family:var(--body);font-size:.85rem">· portal za firme</span></a>
+      ${who ? `<span class="who">${who}</span><button class="btn btn-ghost btn-sm" data-act="logout">Odjava</button>` : `<a class="btn btn-ghost btn-sm" href="#pocetna">Nazad na sajt</a>`}
+    </div></header>${inner}`;
+  }
+  function weekStrip(info) {
+    return `<div class="week" role="group" aria-label="Dani isporuke">${dayList.map(ds => {
+      const d = fromIso(ds), lk = locked(ds), i = info(ds);
+      return `<button class="day" data-day="${ds}" aria-pressed="${ds === sel}">
+        <span class="dn">${ds === dayList[0] && iso(today0) === ds ? 'Danas' : DSHORT[d.getDay()]}</span>
+        <span class="dd">${d.getDate()}. ${MONTHS[d.getMonth()].slice(0, 3)}</span>
+        <span class="ds"><i class="dot ${lk ? 'lock' : (i.n ? '' : 'none')}"></i>${i.text}</span></button>`;
+    }).join('')}</div>`;
+  }
+  const statusPill = ds => locked(ds)
+    ? `<span class="pill lock">Zaključano</span>`
+    : `<span class="pill">Otvoreno do: ${cutoffText(ds)}</span>`;
+  const stepper = (ds, id, dis) => { const q = ord(ds).qty[id] || 0; return `<span class="step"><button data-step="-1" data-dish="${id}" aria-label="Manje" ${dis || q === 0 ? 'disabled' : ''}>−</button><output>${q}</output><button data-step="1" data-dish="${id}" aria-label="Više" ${dis ? 'disabled' : ''}>+</button></span>`; };
+
+  function loginView() {
+    return shell(`<div class="login">
+      <h1>Prijava za firme</h1>
+      <p class="lead">Na pravom portalu prijavljujete se mejlom i lozinkom koje dobijate od restorana. Ovde izaberite ulogu i isprobajte kako sve radi.</p>
+      <div class="roles">
+        <button class="role" data-role="admin"><b>Administrator firme</b><span>Poručuje za sve ili prati šta su zaposleni izabrali, bira termin dostave i vidi mesečni trošak.</span><em>Uđi kao administrator</em></button>
+        <button class="role" data-role="emp"><b>Zaposleni</b><span>Bira svoj obrok za svaki dan u narednih sedam dana i dodaje napomenu.</span><em>Uđi kao zaposleni</em></button>
+        <button class="role" data-role="kitchen"><b>Restoran</b><span>Vidi koliko čega treba skuvati za svaki dan i šta ide kojoj firmi.</span><em>Uđi kao restoran</em></button>
+      </div></div>`);
+  }
+
+  function adminView() {
+    const d = fromIso(sel), m = menuFor(d), lk = locked(sel), o = ord(sel), self = S.mode === 'self';
+    const tot = dayTotal(sel), amt = dayAmount(sel);
+    const monthKeys = Object.keys(S.orders).filter(k => k.slice(0, 7) === iso(today0).slice(0, 7));
+    const mMeals = monthKeys.reduce((a, k) => a + dayTotal(k), 0), mAmt = monthKeys.reduce((a, k) => a + dayAmount(k), 0);
+    const missing = self ? S.emps.filter(e => !o.emp[e.id]).length : 0;
+    return shell(`<main class="p-main"><div class="wrap">
+      <div class="p-head">
+        <div><h1>${esc(S.firm)}</h1><p>Poručujete za narednih sedam dana. Svaki dan se zaključava 24 sata pre isporuke.</p></div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Način poručivanja">
+            <button data-mode="self" aria-pressed="${self}">Svako bira za sebe</button>
+            <button data-mode="admin" aria-pressed="${!self}">Poručujem ja za sve</button>
+          </div>
+          <label for="slot">Dostava <select id="slot">${SLOTS.map(s => `<option ${s === S.slot ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        </div>
+      </div>
+      ${weekStrip(ds => { const n = dayTotal(ds); return { n, text: n ? n + ' obroka' : (locked(ds) ? 'Bez porudžbine' : 'Nije poručeno') }; })}
+      <div class="panel">
+        <div class="panel-head"><h2>${longDate(d)}</h2>${statusPill(sel)}</div>
+        <p class="note">${lk ? 'Rok je prošao. Ovo je konačna porudžbina za ovaj dan.' : (self ? 'Zaposleni biraju sami. Vi možete da izaberete umesto njih i da dodate obroke za goste.' : 'Unesite koliko kog jela želite. Sve što je upisano do roka važi kao porudžbina.')}</p>
+        <ul class="rows">${m.map(x => `<li>
+          <div><span class="n">${x.name}${tagHtml(x.tags)}</span><div class="d">${x.desc}</div></div>
+          <span class="p">${rsd(x.price)}</span>
+          <div>${stepper(sel, x.id, lk)}${self ? `<div class="sub">Zaposleni: ${empCount(sel, x.id)} · ukupno ${total(sel, x.id)}</div>` : ''}</div></li>`).join('')}</ul>
+        ${self ? `<h3 class="h-sub">Izbor zaposlenih${missing && !lk ? ` · ${missing} još nije izabralo` : ''}</h3>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Zaposleni</th><th>Jelo</th><th>Napomena</th></tr></thead><tbody>
+        ${S.emps.map(e => `<tr><td>${esc(e.name)}</td><td><select data-emp="${e.id}" aria-label="Jelo za ${esc(e.name)}" ${lk ? 'disabled' : ''}><option value="">Bez obroka</option>${m.map(x => `<option value="${x.id}" ${o.emp[e.id] === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></td><td>${esc(o.note[e.id] || '')}</td></tr>`).join('')}
+        </tbody></table></div>` : ''}
+        <div class="sum"><div><span>Ukupno za ovaj dan</span><b>${tot} obroka</b></div><div><span>Iznos</span><b>${rsd(amt)}</b></div><div><span>Termin dostave</span><b>${S.slot}</b></div></div>
+        ${tot > 0 && tot < MIN_MEALS ? `<p class="warnmsg">Najmanja porudžbina za dostavu je ${MIN_MEALS} obroka. Dodajte još ${MIN_MEALS - tot}.</p>` : ''}
+        ${justSaved ? '<p class="saved" role="status" style="margin-top:10px">Sačuvano</p>' : ''}
+      </div>
+      <div class="grid2">
+        <div class="panel"><h2 style="font-size:1.3rem">Zaposleni</h2>
+          <p class="note">Svako sa spiska dobija svoj nalog za poručivanje.</p>
+          <div class="tbl-wrap"><table class="tbl"><tbody>${S.emps.map(e => `<tr><td>${esc(e.name)}</td><td class="num"><button class="linkbtn" data-del="${e.id}">Ukloni</button></td></tr>`).join('')}</tbody></table></div>
+          <form class="addrow" id="addEmp"><input id="newEmp" placeholder="Ime i prezime" aria-label="Ime i prezime novog zaposlenog"><button class="btn btn-navy btn-sm" type="submit">Dodaj</button></form>
+        </div>
+        <div class="panel"><h2 style="font-size:1.3rem">${MONTHS[today0.getMonth()][0].toUpperCase() + MONTHS[today0.getMonth()].slice(1)} do sada</h2>
+          <div class="sum" style="border-top:0;margin-top:8px;padding-top:0"><div><span>Obroka</span><b>${mMeals}</b></div><div><span>Za fakturu</span><b>${rsd(mAmt)}</b></div></div>
+          <p class="note" style="margin-top:14px">Faktura stiže prvog radnog dana narednog meseca, sa spiskom obroka po danu.</p>
+        </div>
+      </div>
+    </div></main>`, 'Administrator · ' + esc(S.firm));
+  }
+
+  function empView() {
+    const me = S.emps.find(e => e.id === S.me) || S.emps[0];
+    if (!me) return shell(`<main class="p-main"><div class="wrap"><div class="panel"><p>Firma još nema nijednog zaposlenog na spisku.</p></div></div></main>`, 'Zaposleni');
+    const d = fromIso(sel), m = menuFor(d), lk = locked(sel), o = ord(sel), adminMode = S.mode !== 'self', dis = lk || adminMode;
+    const mine = o.emp[me.id] || '';
+    return shell(`<main class="p-main"><div class="wrap" style="max-width:820px">
+      <div class="p-head"><div><h1>Dobar dan, ${esc(me.name.split(' ')[0])}</h1><p>${adminMode ? 'U vašoj firmi obroke poručuje administrator.' : 'Izaberite ručak za dane koji su otvoreni. Izbor možete da menjate do zaključavanja.'}</p></div></div>
+      ${weekStrip(ds => { const c = ord(ds).emp[me.id]; const x = menuFor(fromIso(ds)).find(y => y.id === c); return { n: x ? 1 : 0, text: x ? 'Izabrano' : (locked(ds) ? 'Bez obroka' : 'Izaberite') }; })}
+      <div class="panel">
+        <div class="panel-head"><h2>${longDate(d)}</h2>${statusPill(sel)}</div>
+        <div class="choice" role="radiogroup" aria-label="Jelo za ${longDate(d)}">
+          ${m.map(x => `<label><input type="radio" name="pick" value="${x.id}" ${mine === x.id ? 'checked' : ''} ${dis ? 'disabled' : ''}><span class="n">${x.name}${tagHtml(x.tags)}</span><span class="p">${rsd(x.price)}</span><span class="d">${x.desc}</span></label>`).join('')}
+          <label><input type="radio" name="pick" value="" ${mine === '' ? 'checked' : ''} ${dis ? 'disabled' : ''}><span class="n">Bez obroka ovog dana</span><span class="p"></span></label>
+        </div>
+        <label for="myNote" style="display:grid;gap:6px;margin-top:18px;font-size:.88rem;font-weight:600">Napomena za kuhinju
+          <input id="myNote" value="${esc(o.note[me.id] || '')}" placeholder="Na primer: bez luka" ${dis ? 'disabled' : ''}></label>
+        ${justSaved ? '<p class="saved" role="status" style="margin-top:12px">Sačuvano</p>' : ''}
+      </div></div></main>`, esc(me.name) + ' · ' + esc(S.firm));
+  }
+
+  function kitchenView() {
+    const d = fromIso(sel), m = menuFor(d), lk = locked(sel);
+    const firms = [{ name: S.firm, addr: 'Užice', slot: S.slot, q: m.map(x => total(sel, x.id)) }]
+      .concat(OTHERS.map((f, fi) => ({ ...f, q: m.map((x, di) => otherQty(fi, sel, di)) })));
+    const colTot = m.map((x, i) => firms.reduce((a, f) => a + f.q[i], 0));
+    const all = colTot.reduce((a, b) => a + b, 0);
+    const notes = S.emps.filter(e => ord(sel).note[e.id] && ord(sel).emp[e.id]).map(e => `${esc(S.firm)}, ${esc(e.name)}: ${esc(ord(sel).note[e.id])}`);
+    return shell(`<main class="p-main"><div class="wrap">
+      <div class="p-head"><div><h1>Kuhinja</h1><p>Zbir svih porudžbina po danu. Zaključani dani su konačni i spremni za nabavku.</p></div></div>
+      ${weekStrip(ds => { const mm = menuFor(fromIso(ds)); const n = dayTotal(ds) + OTHERS.reduce((a, f, fi) => a + mm.reduce((b, x, di) => b + otherQty(fi, ds, di), 0), 0); return { n, text: n + ' obroka' }; })}
+      <div class="panel">
+        <div class="panel-head"><h2>${longDate(d)}</h2>${lk ? '<span class="pill lock">Konačno</span>' : `<span class="pill">Još se menja do: ${cutoffText(sel)}</span>`}</div>
+        <h3 class="h-sub" style="margin-top:14px">Koliko čega kuvamo</h3>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Jelo</th>${firms.map(f => `<th class="num">${esc(f.name)}</th>`).join('')}<th class="num">Ukupno</th></tr></thead>
+        <tbody>${m.map((x, i) => `<tr><td>${x.name}</td>${firms.map(f => `<td class="num">${f.q[i] || '·'}</td>`).join('')}<td class="num"><b>${colTot[i]}</b></td></tr>`).join('')}</tbody>
+        <tfoot><tr><td>Ukupno obroka</td>${firms.map(f => `<td class="num">${f.q.reduce((a, b) => a + b, 0)}</td>`).join('')}<td class="num">${all}</td></tr></tfoot></table></div>
+        <h3 class="h-sub">Dostava</h3>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Termin</th><th>Firma</th><th>Lokacija</th><th class="num">Obroka</th></tr></thead>
+        <tbody>${firms.slice().sort((a, b) => a.slot.localeCompare(b.slot)).map(f => `<tr><td>${f.slot}</td><td>${esc(f.name)}</td><td>${f.addr}</td><td class="num">${f.q.reduce((a, b) => a + b, 0)}</td></tr>`).join('')}</tbody></table></div>
+        ${notes.length ? `<h3 class="h-sub">Napomene</h3><ul style="margin:10px 0 0;padding-left:20px">${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
+      </div></div></main>`, 'Restoran Kod Česme');
+  }
+
+  function renderPortal() {
+    const y = window.scrollY, wk = $('.week', P), sx = wk ? wk.scrollLeft : 0;
+    P.innerHTML = role === 'admin' ? adminView() : role === 'emp' ? empView() : role === 'kitchen' ? kitchenView() : loginView();
+    justSaved = false;
+    const wk2 = $('.week', P); if (wk2) wk2.scrollLeft = sx;
+    window.scrollTo(0, y);
+  }
+
+  P.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.role) { role = t.dataset.role; window.scrollTo(0, 0); }
+    else if (t.dataset.act === 'logout') { role = null; window.scrollTo(0, 0); }
+    else if (t.dataset.day) sel = t.dataset.day;
+    else if (t.dataset.mode) { S.mode = t.dataset.mode; save(); }
+    else if (t.dataset.step) { if (locked(sel)) return; const q = ord(sel).qty, id = t.dataset.dish; q[id] = Math.max(0, (q[id] || 0) + Number(t.dataset.step)); save(); }
+    else if (t.dataset.del) { S.emps = S.emps.filter(x => x.id !== t.dataset.del); if (S.me === t.dataset.del) S.me = S.emps[0] && S.emps[0].id; save(); }
+    else return;
+    renderPortal();
+  });
+  P.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'slot') S.slot = t.value;
+    else if (t.dataset.emp) { if (locked(sel)) return; if (t.value) ord(sel).emp[t.dataset.emp] = t.value; else delete ord(sel).emp[t.dataset.emp]; }
+    else if (t.name === 'pick') { if (locked(sel)) return; if (t.value) ord(sel).emp[S.me] = t.value; else delete ord(sel).emp[S.me]; }
+    else if (t.id === 'myNote') { if (locked(sel)) return; ord(sel).note[S.me] = t.value.trim().slice(0, 120); }
+    else return;
+    save(); renderPortal();
+  });
+  P.addEventListener('submit', e => {
+    if (e.target.id !== 'addEmp') return;
+    e.preventDefault();
+    const name = $('#newEmp').value.trim().slice(0, 60);
+    if (!name) return;
+    S.emps.push({ id: 'e' + (S.nextId++), name }); save(); renderPortal();
+    const i = $('#newEmp'); if (i) i.focus();
+  });
+
+  route();
+})();

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restoran Kod Česme | Domaća kuhinja, Drijetanj kod Užica</title>
+<meta name="description" content="Restoran Kod Česme u Drijetnju kod Užica. Domaća kuhinja, sveže svakog dana. Ketering kuvanih jela za firme sa poručivanjem do 7 dana unapred.">
+<meta property="og:title" content="Restoran Kod Česme">
+<meta property="og:description" content="Domaća kuhinja kod Užica i ketering kuvanih jela za firme.">
+<meta property="og:image" content="img/hero.jpg">
+<meta property="og:type" content="restaurant">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Restaurant","name":"Restoran Kod Česme","servesCuisine":"Srpska domaća kuhinja",
+"address":{"@type":"PostalAddress","streetAddress":"Stari put 72A","addressLocality":"Drijetanj, Užice","postalCode":"31000","addressCountry":"RS"},
+"telephone":"+38163457966","email":"restorankodcesme@gmail.com",
+"openingHours":["Mo-Th 08:00-21:00","Fr 08:00-22:00","Sa 09:00-22:00"]}
+</script>
+</head>
+<body class="public">
+
+<div id="site">
+<header class="top on-dark">
+  <div class="wrap">
+    <a class="brand" href="#pocetna"><img src="img/logo.png" alt=""> Kod Česme</a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">Meni</button>
+    <nav class="nav" id="nav" aria-label="Glavna navigacija">
+      <a href="#pocetna" data-nav="pocetna">Početna</a>
+      <a href="#meni" data-nav="meni">Meni</a>
+      <a href="#ketering" data-nav="ketering">Ketering za firme</a>
+      <a href="#pocetna" data-scroll="kontakt">Kontakt</a>
+      <a class="btn btn-gold btn-sm" href="#portal">Prijava za firme</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ POČETNA ============ -->
+<main id="view-pocetna" data-view>
+  <div class="hero on-dark">
+    <div class="wrap">
+      <div>
+        <h1>Domaća kuhinja kod Užica, sveže svakog dana</h1>
+        <p class="lead">Kuvamo onako kako se kuva kod kuće: sveže meso, povrće sa pijace i kajmak sa Zlatibora. Svratite na ručak ili nam prepustite obroke za vašu firmu.</p>
+        <div class="cta">
+          <a class="btn btn-gold" href="tel:+38163457966">Rezervišite sto: 063 457 966</a>
+          <a class="btn btn-ghost" href="#ketering">Ketering za firme</a>
+        </div>
+        <div class="hero-facts">
+          <span><b>Stari put 72A</b>, Drijetanj</span>
+          <span id="openNow"></span>
+        </div>
+      </div>
+      <figure class="hero-photo">
+        <img src="img/hero.jpg" alt="Zlatiborski rol na pire krompiru, serviran na postavljenom stolu u restoranu" width="1065" height="1332">
+        <figcaption>Zlatiborski rol, pire krompir</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section class="paper tight">
+    <div class="wrap today">
+      <div>
+        <p class="today-date" id="todayDate"></p>
+        <h2>Danas kuvamo</h2>
+        <p class="lead" style="margin-top:14px">Kuvana jela se menjaju svakog dana. Isti meni firme poručuju preko portala, do sedam dana unapred.</p>
+      </div>
+      <div>
+        <ul class="dishes" id="todayList"></ul>
+        <p class="note" style="margin-top:12px">Jela i cene u ovom delu su primer dok ne unesemo pravi nedeljni meni.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Po čemu nas pamte</h2>
+        <p>Tri tanjira koja gosti najčešće poručuju drugi put.</p>
+      </div>
+      <div class="feature">
+        <figure><img src="img/rol.jpg" alt="Zlatiborski rol na pire krompiru" loading="lazy"><figcaption><h3>Zlatiborski rol</h3><span>Punjena rolovana vešalica u sosu od kajmaka, pire krompir</span></figcaption></figure>
+        <figure><img src="img/piletina.jpg" alt="Pileći medaljoni u sosu sa pečenim krompirom i salatom" loading="lazy"><figcaption><h3>Pileći medaljoni</h3><span>Pileći file u sosu od pršute i pečuraka</span></figcaption></figure>
+        <figure><img src="img/pastrmka.jpg" alt="Pastrmka na žaru sa blitvom i krompirom" loading="lazy"><figcaption><h3>Pastrmka na žaru</h3><span>Sa blitvom i krompirom</span></figcaption></figure>
+      </div>
+      <p style="margin-top:36px"><a class="btn btn-line" href="#meni">Pogledajte ceo meni</a></p>
+    </div>
+  </section>
+
+  <section class="dark on-dark">
+    <div class="wrap split">
+      <div>
+        <h2>Topao ručak za vašu firmu, bez telefoniranja</h2>
+        <p class="lead">Svaka firma dobija svoj nalog. Birate jela za narednih sedam dana, menjate do 24 sata pre isporuke, a mi dovozimo u termin koji vam odgovara. Račun stiže jednom mesečno.</p>
+        <div class="cta">
+          <a class="btn btn-gold" href="#ketering">Kako radi ketering</a>
+          <a class="btn btn-ghost" href="#portal">Prijava za firme</a>
+        </div>
+      </div>
+      <img src="img/piletina.jpg" alt="Tanjir sa pilećim medaljonima, krompirom i salatom" loading="lazy">
+    </div>
+  </section>
+
+  <section class="paper">
+    <div class="wrap about">
+      <img src="img/sala.jpg" alt="Sala restorana sa kamenim zidom, drvenim stolovima i kožnim stolicama" loading="lazy">
+      <div>
+        <h2>Kamen, drvo i kuhinja koja ne žuri</h2>
+        <p>Restoran Kod Česme je mesto gde se tradicionalna domaća kuhinja susreće sa toplinom domaćeg gostoprimstva. Naš kuvar Bojan pretvara jednostavne, zdrave sastojke u jela nacionalne kuhinje koja se pamte.</p>
+        <p>Služimo isključivo domaća jela, sa uvek svežim mesom, povrćem i ostalim namirnicama. Spremamo ih sa pažnjom i ljubavlju. Dođite i uživajte u autentičnom ukusu domaće kuhinje.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sec-head"><h2>Restoran</h2><p>Na Starom putu u Drijetnju, na nekoliko minuta od Užica.</p></div>
+      <div class="mosaic">
+        <img class="a" src="img/spolja.jpg" alt="Restoran spolja, krov od crepa i tabla Kod Česme" loading="lazy">
+        <img class="b" src="img/separe.jpg" alt="Sto pored prozora" loading="lazy">
+        <img class="c" src="img/kolac.jpg" alt="Kolač sa jabukama i sladoledom od vanile" loading="lazy">
+        <img class="d" src="img/sala-sto.jpg" alt="Stolovi uz kameni zid" loading="lazy">
+        <img class="e" src="img/cizkejk.jpg" alt="Domaći čizkejk sa višnjama" loading="lazy">
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ MENI ============ -->
+<main id="view-meni" data-view hidden>
+  <div class="wrap page-head">
+    <h1>Meni</h1>
+    <p class="lead">Izbor iz naše kuhinje. Dnevna kuvana jela menjaju se svakog dana, pitajte nas šta je danas na šporetu.</p>
+  </div>
+  <section class="tight">
+    <div class="wrap menu-cols">
+      <div><h3>Doručak</h3>
+        <ul class="dishes">
+          <li><span class="n">Komplet lepinja</span><span class="d">Lepinja, kajmak, jaje i pretop</span></li>
+          <li><span class="n">Doručak „Kod Česme“</span><span class="d">2 jaja, 2 kobasice, beli sir, senf, uštipci i paradajz</span></li>
+          <li><span class="n">Kačamak</span><span class="d">Hrskava slanina, kajmak</span></li>
+        </ul>
+      </div>
+      <div><h3>Glavna jela</h3>
+        <ul class="dishes">
+          <li><span class="n">Zlatiborski rol <span class="tag rec">Preporuka</span></span><span class="d">Punjena rolovana vešalica u sosu od kajmaka, pire krompir</span></li>
+          <li><span class="n">Ćevapi</span><span class="d">U kajmak sosu</span></li>
+          <li><span class="n">Pileći medaljoni</span><span class="d">Pileći file u sosu od pršute i pečuraka</span></li>
+        </ul>
+      </div>
+      <div><h3>Dezerti</h3>
+        <ul class="dishes">
+          <li><span class="n">Fini kolač sa jabukama</span><span class="d">Poslužen sa sladoledom od vanile</span></li>
+          <li><span class="n">Domaći čizkejk</span><span class="d">Zapečen u rerni</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ KETERING ============ -->
+<main id="view-ketering" data-view hidden>
+  <div class="wrap page-head">
+    <h1>Ketering za firme</h1>
+    <p class="lead">Kuvana domaća jela, dostavljena topla u vašu firmu svakog radnog dana. Poručujete preko svog naloga, kad vama odgovara.</p>
+    <p style="margin-top:28px;display:flex;flex-wrap:wrap;gap:12px"><a class="btn btn-navy" href="#portal">Prijava za firme</a><a class="btn btn-line" href="#ketering" data-scroll="upit">Zatražite ponudu</a></p>
+  </div>
+  <section class="tight">
+    <div class="wrap">
+      <ol class="steps">
+        <li><b>Otvaramo vam nalog</b><span>Dogovorimo cenu i termin dostave, a vi dobijate pristup portalu za svoju firmu.</span></li>
+        <li><b>Birate do 7 dana unapred</b><span>Jedna osoba poručuje za sve ili svako od zaposlenih bira svoj obrok. Vi odlučujete.</span></li>
+        <li><b>Menjate do 24 h ranije</b><span>Porudžbina se zaključava dan pre isporuke u 12:00. Do tada je slobodno menjate.</span></li>
+        <li><b>Stiže toplo, račun mesečno</b><span>Dovozimo u dogovoreni termin. Na kraju meseca dobijate jednu fakturu sa spiskom obroka.</span></li>
+      </ol>
+    </div>
+  </section>
+  <section class="paper tight">
+    <div class="wrap two">
+      <div>
+        <h2 style="margin-bottom:20px">Pravila ukratko</h2>
+        <table class="rules">
+          <tr><th>Poručivanje</th><td>Od 7 dana do najkasnije 24 sata pre isporuke</td></tr>
+          <tr><th>Izmene i otkazivanje</th><td>Besplatno do zaključavanja dana</td></tr>
+          <tr><th>Ko poručuje</th><td>Administrator firme za sve, ili svaki zaposleni za sebe</td></tr>
+          <tr><th>Dnevni izbor</th><td>Četiri jela, od toga jedno posno. Hleb i salata uz svaki obrok</td></tr>
+          <tr><th>Dostava</th><td>Ponedeljak do subote, u terminu koji izaberete</td></tr>
+          <tr><th>Plaćanje</th><td>Mesečna faktura na firmu</td></tr>
+        </table>
+      </div>
+      <div>
+        <h2 style="margin-bottom:20px" id="weekTitle">Meni ove nedelje</h2>
+        <div class="tbl-wrap"><table class="tbl" id="weekMenu"></table></div>
+        <p class="note" style="margin-top:12px">Primer nedeljnog menija.</p>
+      </div>
+    </div>
+  </section>
+  <section id="upit">
+    <div class="wrap two">
+      <div>
+        <h2>Zatražite ponudu</h2>
+        <p class="lead" style="margin-top:16px">Napišite koliko vas je i gde se nalazite. Javljamo se istog dana sa cenom po obroku i predlogom termina dostave.</p>
+        <p style="margin-top:20px">Brže je telefonom: <a href="tel:+38163457966"><b>063 457 966</b></a></p>
+      </div>
+      <form class="form" id="quoteForm" novalidate>
+        <label for="qFirma">Firma<input id="qFirma" name="firma" required autocomplete="organization"></label>
+        <label for="qIme">Kontakt osoba<input id="qIme" name="ime" required autocomplete="name"></label>
+        <label for="qTel">Telefon ili mejl<input id="qTel" name="kontakt" required></label>
+        <label for="qBroj">Broj obroka dnevno (okvirno)<input id="qBroj" name="broj" type="number" min="1" inputmode="numeric"></label>
+        <label for="qNap">Napomena<textarea id="qNap" name="napomena" rows="3"></textarea></label>
+        <button class="btn btn-navy" type="submit">Pošaljite upit</button>
+        <p class="form-msg" id="quoteMsg" role="status" hidden></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="dark on-dark" id="kontakt" style="padding-top:72px">
+  <div class="wrap contact">
+    <div><h2>Vidimo se kod česme</h2><p style="margin-top:14px;max-width:32ch">Za rezervacije, proslave i ketering pozovite nas ili pišite.</p></div>
+    <div><h3>Adresa</h3><p>Stari put 72A<br>Drijetanj, 31000 Užice</p><p style="margin-top:8px"><a href="https://maps.app.goo.gl/VH5N378zyH3riDam6" target="_blank" rel="noopener">Otvori u Google mapama</a></p></div>
+    <div><h3>Kontakt</h3><p><a href="tel:+38163457966">063 457 966</a><br><a href="mailto:restorankodcesme@gmail.com">restorankodcesme@gmail.com</a></p></div>
+    <div><h3>Radno vreme</h3>
+      <table><tr><td>Pon–Čet</td><td>08–21</td></tr><tr><td>Petak</td><td>08–22</td></tr><tr><td>Subota</td><td>09–22</td></tr><tr><td>Nedelja</td><td>Zatvoreno</td></tr></table>
+    </div>
+  </div>
+  <div class="wrap foot"><span>© <span id="year"></span> Restoran Kod Česme</span><a href="#portal">Prijava za firme</a></div>
+</footer>
+
+<div class="callbar">
+  <a class="btn btn-navy" href="tel:+38163457966">Pozovi</a>
+  <a class="btn btn-line" href="#ketering">Ketering</a>
+</div>
+</div>
+
+<!-- ============ PORTAL ============ -->
+<div id="portal" class="portal" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
