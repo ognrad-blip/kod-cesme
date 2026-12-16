@@ -315,3 +315,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.95rem}
   .card-dark{padding:6px 20px 18px}
   .center-head{margin-bottom:40px}
 }
+/* hero fills the first screen */
+@media (min-width:861px){
+  .hero{min-height:calc(100vh - 68px);min-height:calc(100svh - 68px);display:flex;align-items:center}
+  .hero .wrap{width:100%}
+  .hero-photo img.plate{max-width:min(520px,58vh)}
+}
