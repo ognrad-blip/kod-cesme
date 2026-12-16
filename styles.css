@@ -405,3 +405,35 @@ img.cut{animation:sway3d 8s ease-in-out infinite;will-change:transform;backface-
   50%{transform:rotateX(-5deg) rotateY(14deg) translateY(-12px)}
 }
 img.cut.tilting{animation:none;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.05);transition:transform .18s ease-out;filter:drop-shadow(var(--sx,0px) calc(28px + var(--sy,0px)) 26px rgba(0,0,0,.5))}
+
+/* "Sa naše trpeze": moving photo reel (three drifting columns, one row on phones) */
+.trpeza-cta{display:none}
+.trpeza.reel-on{overflow:hidden;padding:0}
+.trpeza.reel-on .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center}
+.trpeza.reel-on .center-head{text-align:left;margin:0}
+.trpeza.reel-on .center-head p{margin-left:0}
+.trpeza.reel-on .trpeza-cta{display:block;margin-top:28px}
+.trpeza.reel-on .plates{display:none}
+.reel{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;height:min(760px,92vh);-webkit-mask-image:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask-image:linear-gradient(#0000,#000 12%,#000 88%,#0000)}
+.reel-col{position:relative;overflow:hidden}
+.reel-track{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;gap:16px;animation:reelY 40s linear infinite;will-change:transform}
+.reel-col:nth-child(2) .reel-track{animation-duration:50s;animation-direction:reverse}
+.reel-col:nth-child(3) .reel-track{animation-duration:58s}
+@keyframes reelY{to{transform:translateY(calc(-50% - 8px))}}
+.reel figure{margin:0;position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px rgba(203,166,92,.28);flex:none}
+.reel figure img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0;aspect-ratio:auto;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.reel figure:hover img{transform:scale(1.06)}
+.reel figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:34px 12px 12px;background:linear-gradient(#0000,rgba(6,22,18,.86));color:#f5ebd9;font-family:var(--display);font-size:1.05rem;text-align:center;line-height:1.2}
+.reel:hover .reel-track{animation-play-state:paused}
+.reel-row{display:none}
+@media (max-width:860px){
+  .trpeza.reel-on{padding:64px 0}
+  .trpeza.reel-on .wrap{display:block}
+  .trpeza.reel-on .center-head{text-align:center;margin-bottom:32px}
+  .trpeza.reel-on .center-head p{margin-left:auto}
+  .reel{display:block;height:auto;-webkit-mask-image:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000);mask-image:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000);margin:0 -20px;overflow:hidden}
+  .reel-col{display:none}
+  .reel-row{display:flex;gap:12px;width:max-content;animation:reelX 55s linear infinite}
+  .reel-row figure{width:62vw;max-width:260px}
+}
+@keyframes reelX{to{transform:translateX(calc(-50% - 6px))}}

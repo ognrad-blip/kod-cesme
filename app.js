@@ -68,6 +68,25 @@
       zone.addEventListener('pointerleave', () => img.classList.remove('tilting'));
     });
   })();
+  (function trpezaReel() {
+    const sec = $('#trpeza'); if (!sec) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const figs = $$('.plates figure', sec); if (figs.length < 6) return;
+    const reel = document.createElement('div'); reel.className = 'reel'; reel.setAttribute('aria-hidden', 'true');
+    const cols = [[], [], []];
+    figs.forEach((f, k) => cols[k % 3].push(f));
+    const fill = (track, list) => { for (let n = 0; n < 2; n++) list.forEach(f => { const c = f.cloneNode(true); $('img', c).loading = 'eager'; track.appendChild(c); }); };
+    cols.forEach(list => {
+      const col = document.createElement('div'); col.className = 'reel-col';
+      const track = document.createElement('div'); track.className = 'reel-track';
+      fill(track, list.length < 4 ? list.concat(list) : list);
+      col.appendChild(track); reel.appendChild(col);
+    });
+    const row = document.createElement('div'); row.className = 'reel-row';
+    fill(row, figs); reel.appendChild(row);
+    $('.wrap', sec).appendChild(reel);
+    sec.classList.add('reel-on');
+  })();
   (function heroIntro() {
     const h = $('.hero h1'); if (!h) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
