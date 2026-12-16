@@ -720,3 +720,18 @@ fieldset.alg input{width:20px;height:20px;accent-color:var(--navy);padding:0;fle
   .al{border:1px solid currentColor}
 }
 .p-note{display:grid;gap:6px;margin-top:18px;font-size:.9rem;font-weight:600}
+
+/* ---- Alergeni po jelu ---- */
+.dal{display:block;font-size:.86rem;color:var(--muted);margin-top:3px}
+.dal b{color:var(--ink);font-weight:600}
+.dal.none{font-style:italic}
+.dal.ing{font-size:.82rem}
+.clash{display:inline-block;margin-top:6px;background:var(--warn);color:#fff;font-size:.82rem;font-weight:700;padding:4px 10px;border-radius:6px;line-height:1.35;letter-spacing:.01em}
+.clash.soft{background:#e3c9a4;color:#4a2409}
+.choice .d.clash{justify-self:start}
+.choice label:has(.clash:not(.soft)){border-color:var(--warn);background:#f7e4da}
+.tbl tr.row-clash td{background:#f7e4da}
+.clash-n{color:var(--warn)}
+.pack-firm li .clash{margin-top:0}
+.dish-form .wide{grid-column:1/-1}
+fieldset.alg.wide{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
