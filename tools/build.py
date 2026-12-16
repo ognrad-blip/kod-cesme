@@ -167,7 +167,7 @@ MENU = [
         ('Gurmanski uštipci', 900, 'Sočni domaći uštipci od mlevenog mesa punjeni kačkavaljem i slaninom'),
         ('Pileći medaljoni', 850, 'U sosu od pršute i pečuraka'),
         ('Hrskava piletina', 850, 'Sa pomfritom i tartar sosom'),
-        ('Česmin roštilj za dvoje', 1800, 'Domaće kobasice, vešalice, ćevapi, gurmanski uštipci, pileći file, pomfrit, tartar sos'),
+        ('Česmin roštilj za dvoje', 1800, 'Domaće kobasice, vešalice, ćevapi, gurmanski uštipci, pileći file, pomfrit, tartar sos. Za dvoje. Ili za jednog veoma odlučnog.'),
         ('File pastrmke na žaru', 1450, 'Sa dalmatinskim varivom', '', 'k-pastrmka')]),
     ('paste', 'Paste', [
         ('Bolonjeze', 850, '', '', 'k-spagete'),
@@ -187,6 +187,7 @@ MENU = [
         ('Tiramisu', 400), ('Čoko mus sa bobicama', 400)]),
 ]
 CAT_SHORT = {'deciji': 'Dečiji'}
+CAT_NOTE = {'deciji': 'Za male goste. Ako veliki naruče isto, ne pitamo.', 'dezerti': 'Za drugi stomak.'}
 
 
 def item(t):
@@ -211,7 +212,7 @@ def pocetna():
     gal = [('g-mesna-plata', 'Mesna plata sa prilozima'), ('g-cevapi-supa', 'Ćevapi na kajmaku i pileća supa'),
            ('g-pastrmka', 'Pastrmka sa blitvom i krompirom'), ('g-brusketi', 'Brusketi sa pečenom paprikom i pršutom'),
            ('g-spagete', 'Špagete bolonjeze'), ('g-hleb-predjela', 'Domaći hleb i topla predjela'),
-           ('g-pita-jabuka', 'Pita od jabuka sa sladoledom'), ('g-domaci-kolac', 'Domaći kolač, tek izvađen iz rerne')]
+           ('g-pita-jabuka', 'Pita od jabuka. Sladoled se topi, ali ne čeka dugo.'), ('g-domaci-kolac', 'Domaći kolač, tek izvađen iz rerne')]
     gal_html = '\n        '.join(f'<figure class="reveal">{pic(n, c, "(max-width:860px) 46vw, 260px")}<figcaption>{c}</figcaption></figure>' for n, c in gal)
     ld = {
         '@context': 'https://schema.org', '@type': 'Restaurant', 'name': 'Restoran Kod Česme', 'url': SITE + '/',
@@ -234,8 +235,8 @@ def pocetna():
   <div class="hero on-dark">
     <div class="wrap">
       <div>
-        <h1 class="split" aria-label="Domaća kuhinja kod Užica, sveže svakog dana"><span class="w" aria-hidden="true"><span>Domaća</span></span> <span class="w" aria-hidden="true"><span>kuhinja</span></span> <span class="w" aria-hidden="true"><span>kod</span></span> <span class="w" aria-hidden="true"><span>Užica,</span></span> <span class="w" aria-hidden="true"><span>sveže</span></span> <span class="w" aria-hidden="true"><span>svakog</span></span> <span class="w" aria-hidden="true"><span>dana</span></span></h1>
-        <p class="lead">Restoran na Beloj Zemlji. Kuvamo onako kako se kuva kod kuće, a jela sa našeg jelovnika dostavljamo od Užica do Sušice.</p>
+        <h1 class="split" aria-label="Domaća kuhinja Kod Česme, sveža klopa svaki dan"><span class="w" aria-hidden="true"><span>Domaća</span></span> <span class="w" aria-hidden="true"><span>kuhinja</span></span> <span class="w" aria-hidden="true"><span>Kod</span></span> <span class="w" aria-hidden="true"><span>Česme,</span></span> <span class="w" aria-hidden="true"><span>sveža</span></span> <span class="w" aria-hidden="true"><span>klopa</span></span> <span class="w" aria-hidden="true"><span>svaki</span></span> <span class="w" aria-hidden="true"><span>dan</span></span></h1>
+        <p class="lead">Restoran na Beloj Zemlji. Kuvamo onako kako se kuva kod kuće, a firmama nudimo i poseban meni, koji dostavljamo od Užica do Sušice.</p>
         <div class="cta">
           <a class="btn btn-gold" href="#rezervacija">Rezervišite sto</a>
           <a class="btn btn-ghost" href="/jelovnik">Pogledajte jelovnik</a>
@@ -268,7 +269,7 @@ def pocetna():
           {li('Pileći medaljoni', 850, 'U sosu od pršute i pečuraka')}
           {li('Zapečeni prebranac sa domaćim kobasicama', 700)}
         </ul>
-        <p class="listic-foot">Cene su u dinarima. <a href="/jelovnik">Ceo jelovnik</a></p>
+        <p class="listic-foot">Cene su u dinarima. Kajmak je uračunat ;-) <a href="/jelovnik">Ceo jelovnik</a></p>
         {ceka('dnevni meni kuvanih jela. Kad ga pošaljete, ovaj listić postaje „Danas kuvamo“ sa datumom i jelima za taj dan.')}
       </div>
     </div>
@@ -278,12 +279,12 @@ def pocetna():
     <div class="wrap">
       <div class="center-head">
         <h2>Po čemu nas pamte</h2>
-        <p>Tri tanjira sa našeg jelovnika.</p>
+        <p>Tri jela o kojima gosti pišu recenzije. Jedno je dobilo i savet za cimet.</p>
       </div>
       <div class="feature">
         <figure>{pic('tanjir-rol', 'Zlatiborski rol na pire krompiru', '(max-width:760px) 300px, 320px', 'cut')}<figcaption><h3>Zlatiborski rol</h3><span>Punjeni rolovani svinjski šol sa pire krompirom u sosu od kajmaka</span><b>990 RSD</b></figcaption></figure>
         <figure>{pic('tanjir-pastrmka', 'File pastrmke na žaru sa dalmatinskim varivom', '(max-width:760px) 300px, 320px', 'cut')}<figcaption><h3>File pastrmke na žaru</h3><span>Sa dalmatinskim varivom</span><b>1.450 RSD</b></figcaption></figure>
-        <figure>{pic('tanjir-kolac', 'Fini kolač sa jabukama i sladoledom od vanile', '(max-width:760px) 300px, 320px', 'cut')}<figcaption><h3>Fini kolač sa jabukama</h3><span>Topao, sa kuglom sladoleda od vanile</span><b>350 RSD</b></figcaption></figure>
+        <figure>{pic('tanjir-kolac', 'Fini kolač sa jabukama i sladoledom od vanile', '(max-width:760px) 300px, 320px', 'cut')}<figcaption><h3>Fini kolač sa jabukama</h3><span>Topao, sa kuglom sladoleda od vanile. O cimetu se još razmišlja.</span><b>350 RSD</b></figcaption></figure>
       </div>
       <p class="center-cta"><a class="btn btn-ghost" href="/jelovnik">Pogledajte ceo jelovnik</a></p>
     </div>
@@ -292,8 +293,8 @@ def pocetna():
   <section class="toffee on-dark" id="ketering-firme">
     <div class="wrap split">
       <div>
-        <h2>Topao ručak za vašu firmu, bez telefoniranja</h2>
-        <p class="lead">Svaka firma dobija svoj nalog. Birate jela do sedam dana unapred, menjate do 24 sata pre isporuke, a mi dovozimo u termin koji vam odgovara.</p>
+        <h2>Topao ručak za vašu firmu. Bez telefoniranja i bez pitanja „ko je šta naručio“.</h2>
+        <p class="lead">Svaka firma dobija svoj nalog. Birate jela do sedam dana unapred, predomišljate se do 24 sata pre isporuke, a mi dovozimo u termin koji vam odgovara. Topao, naravno.</p>
         <div class="cta"><a class="btn btn-gold" href="/ketering">Kako radi ketering</a></div>
       </div>
       {pic('k-gulas', 'Gulaš u zemljanoj posudi', '(max-width:860px) 260px, 380px', 'ring')}
@@ -309,13 +310,13 @@ def pocetna():
       </div>
       <div>
         <h2>Kamen, drvo i kuhinja koja ne žuri</h2>
-        <p>Restoran Kod Česme je mesto gde se tradicionalna domaća kuhinja susreće sa toplinom domaćeg gostoprimstva. Naš kuvar Bojan pretvara jednostavne, zdrave sastojke u jela nacionalne kuhinje koja se pamte.</p>
-        <p>Služimo isključivo domaća jela, sa uvek svežim mesom, povrćem i ostalim namirnicama.</p>
-        {ceka('vaš tekst za ovaj deo: odakle ime „Kod Česme“, ko kuva i otkad, šta je posebno. Do tada stoji tekst sa starog sajta.')}
+        <p>Kod Česme se ne kuva na brzinu. Kuvar Bojan radi sa jednostavnim stvarima: svežim mesom, svežim povrćem i strpljenjem, kog u kuhinji nikad nije previše.</p>
+        <p>Sve što stigne na sto napravljeno je ovde, kod nas. Zato jela ne slikate zbog Instagrama, nego zato što ćete sutra nekome pričati o njima.</p>
+        {ceka('vaš tekst za ovaj deo: odakle ime „Kod Česme“, ko kuva i otkad, šta je posebno. Do tada stoji privremeni tekst.')}
         <dl class="facts">
           <div><dt>Kuva</dt><dd>Bojan</dd></div>
           <div><dt>Gde smo</dt><dd>Stari put 72A, Bela Zemlja</dd></div>
-          <div><dt>Radimo</dt><dd>Ponedeljak do subote, nedeljom ne</dd></div>
+          <div><dt>Radimo</dt><dd>Ponedeljak do subote. Nedeljom se i mi odmaramo.</dd></div>
         </dl>
       </div>
     </div>
@@ -325,14 +326,14 @@ def pocetna():
     {pic('zdravica', 'Gosti nazdravljaju rakijom za drvenim stolom', '100vw', 'toast-bg')}
     <div class="wrap">
       <h2>Živeli!</h2>
-      <p>Kod nas se za sto seda bez žurbe. Dovedite društvo, mi ćemo se pobrinuti za ostalo.</p>
+      <p>Za sto se ovde seda bez žurbe, a ustaje još sporije. Jedna gošća je napisala da im je proletelo tri sata. Verujemo joj. Dovedite društvo, ostalo je naša briga.</p>
       <a class="btn btn-gold" href="#rezervacija">Rezervišite sto</a>
     </div>
   </section>
 
   <section class="dark on-dark trpeza" id="trpeza">
     <div class="wrap">
-      <div class="gal-head"><h2>Sa naše trpeze</h2><p>Jela onakva kakva stižu na sto, kako smo ih slikali mi i naši gosti.</p></div>
+      <div class="gal-head"><h2>Sa naše trpeze</h2><p>Bez filtera i bez stilista za hranu. Ovako jela stižu na sto; slikali smo ih mi i naši gosti, obično pre prvog zalogaja.</p></div>
       <div class="galerija">
         {gal_html}
       </div>
@@ -342,7 +343,7 @@ def pocetna():
   <section class="stone dokaz" id="gosti">
     <div class="wrap">
       <div class="dokaz-head">
-        <div><h2>Šta kažu gosti</h2><p class="dokaz-sub">Recenzije sa našeg Google profila, onako kako su ih gosti napisali.</p></div>
+        <div><h2>Šta kažu gosti</h2><p class="dokaz-sub">Recenzije sa našeg Google profila, doslovno, i sa sve slovima bez kvačica. Nismo ništa ispravljali, čak ni savet za cimet.</p></div>
         <a class="ocena" href="{MAPS}" target="_blank" rel="noopener" aria-label="Ocena 4,9 od 5 na osnovu 97 recenzija na Google-u">
           <b>4,9</b>
           <span><span class="zvezde" aria-hidden="true">★★★★★</span><small>97 recenzija na Google-u</small></span>
@@ -351,7 +352,7 @@ def pocetna():
       <div class="recenzije">
         {recenzije()}
       </div>
-      <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Pogledajte sve recenzije</a><a class="btn btn-line" href="{RECENZIJA}" target="_blank" rel="noopener">Ostavite recenziju</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
+      <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Pogledajte sve recenzije</a><a class="btn btn-line" href="{RECENZIJA}" target="_blank" rel="noopener">Napišite i vi jednu</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
     </div>
   </section>
 
@@ -359,7 +360,7 @@ def pocetna():
     <div class="wrap rez">
       <div>
         <h2>Rezervišite sto</h2>
-        <p class="lead">Najbrže je pozivom, u radno vreme restorana.</p>
+        <p class="lead">Najbrže je pozivom, dok smo otvoreni. Posle toga se javlja samo česma.</p>
         <p><a class="tel-big" href="tel:{TEL}">{TEL_TXT}</a></p>
         <p class="rez-note">Ponedeljak do četvrtka 08–21, petak 08–22, subota 09–22.</p>
         {ceka('potvrda da su Viber i WhatsApp na 063 457 966. Tada ovde dodajem ta dva dugmeta.')}
@@ -376,7 +377,7 @@ def pocetna():
           <label for="rBroj">Broj osoba<input id="rBroj" name="Broj osoba" required type="number" min="1" max="200" inputmode="numeric" placeholder="4"></label>
         </div>
         <button class="btn btn-gold" type="submit">Pošaljite upit za rezervaciju</button>
-        <p class="form-hint">Upit nije potvrda rezervacije dok vam se ne javimo.</p>
+        <p class="form-hint">Sto je vaš kad vam se javimo i potvrdimo.</p>
         <p class="form-msg" role="status" hidden></p>
       </form>
     </div>
@@ -412,7 +413,7 @@ def pocetna():
 # ---------------------------------------------------------------- JELOVNIK
 def jelovnik():
     chips = ''.join(f'<a href="#{i}">{CAT_SHORT.get(i, t)}</a>' for i, t, _ in MENU)
-    secs = '\n'.join(f'''      <div class="menu-sec" id="{i}"><h2>{t}</h2>
+    secs = '\n'.join(f'''      <div class="menu-sec" id="{i}"><h2>{t}</h2>{f'<p class="sec-note">{CAT_NOTE[i]}</p>' if i in CAT_NOTE else ''}
         <ul class="dishes">
           {(chr(10) + "          ").join(item(x) for x in items)}
         </ul>
@@ -430,7 +431,7 @@ def jelovnik():
   <div class="page-hero on-dark">
     <div class="wrap">
       <h1>Jelovnik</h1>
-      <p class="lead">Ceo jelovnik restorana. Cene su u dinarima.</p>
+      <p class="lead">Sve što kuvamo, na jednom mestu. Cene su u dinarima, a dileme su vaše.</p>
     </div>
   </div>
   <nav class="cats" aria-label="Kategorije jelovnika"><div class="wrap"><div class="cats-row">{chips}</div></div></nav>
@@ -462,7 +463,7 @@ def ketering():
     <div class="wrap">
       <div>
         <h1>Ketering za firme</h1>
-        <p class="lead">Kuvana domaća jela, dostavljena topla u vašu firmu. Poručujete preko svog naloga, kad vama odgovara.</p>
+        <p class="lead">Pravi kuvani ručak, topao, u vašoj firmi. Bez sendviča sa pumpe i bez dogovaranja preko pet telefona. Poručujete preko svog naloga, kad vama odgovara.</p>
         {ceka('cena „od X RSD po obroku“', 'on-dark-ceka')}
         <div class="cta"><a class="btn btn-gold" href="#upit">Zatražite ponudu</a><a class="btn btn-ghost" href="/#portal">Prijava za firme</a></div>
       </div>
@@ -474,9 +475,9 @@ def ketering():
       <h2 class="h-sec">Kako radi</h2>
       <ol class="steps">
         <li><b>Otvaramo vam nalog</b><span>Dogovorimo cenu i termin dostave, a vi dobijate pristup portalu za svoju firmu.</span></li>
-        <li><b>Birate do 7 dana unapred</b><span>Jedna osoba poručuje za sve ili svako od zaposlenih bira svoj obrok. Vi odlučujete.</span></li>
-        <li><b>Menjate do 24 h ranije</b><span>Porudžbina se zaključava dan pre isporuke u 12:00. Do tada je slobodno menjate.</span></li>
-        <li><b>Stiže toplo, račun mesečno</b><span>Dovozimo u dogovoreni termin. Na kraju meseca dobijate jednu fakturu sa spiskom obroka.</span></li>
+        <li><b>Birate do 7 dana unapred</b><span>Jedna osoba poručuje za sve, ili svako bira svoje. Vaša firma, vaša pravila.</span></li>
+        <li><b>Menjate do 24 h ranije</b><span>Porudžbina se zaključava dan pre isporuke u 12:00. Do tada se slobodno predomišljajte.</span></li>
+        <li><b>Stiže toplo, račun mesečno</b><span>Dovozimo u dogovoreni termin. Na kraju meseca stiže jedna faktura sa spiskom obroka, umesto gomile računa po fiokama.</span></li>
       </ol>
     </div>
   </section>
@@ -495,7 +496,7 @@ def ketering():
       <div>
         <h2 class="h-sec">Meni ove nedelje</h2>
         {ceka('pravi nedeljni meni keteringa (jela po danima). Primer koji je ovde stajao je uklonjen.', 'blok', 'div')}
-        <p class="lead">Nedeljni meni šaljemo uz ponudu. Pošaljite upit ispod ili pozovite <a href="tel:{TEL}">{TEL_TXT}</a>.</p>
+        <p class="lead">Meni se menja svake nedelje, da ne biste u četvrtak jeli ponedeljak. Šaljemo ga uz ponudu. Pošaljite upit ispod ili pozovite <a href="tel:{TEL}">{TEL_TXT}</a>.</p>
       </div>
     </div>
   </section>
@@ -503,7 +504,7 @@ def ketering():
     <div class="wrap two">
       <div>
         <h2>Zatražite ponudu</h2>
-        <p class="lead">Napišite koliko vas je i gde se nalazite, pa vam šaljemo cenu po obroku i predlog termina dostave.</p>
+        <p class="lead">Recite nam koliko vas je i gde ste. Mi vama cenu po obroku i predlog termina dostave.</p>
         <p class="upit-tel">Brže je telefonom: <a href="tel:{TEL}"><b>{TEL_TXT}</b></a></p>
         <div class="upit-extra">
           {ceka('fotografija upakovanog obroka za ketering', 'foto f3', 'div')}

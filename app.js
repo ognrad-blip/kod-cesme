@@ -35,7 +35,7 @@
     const h = { 0: null, 1: [8, 21], 2: [8, 21], 3: [8, 21], 4: [8, 21], 5: [8, 22], 6: [9, 22] }[now.getDay()];
     const t = now.getHours() + now.getMinutes() / 60;
     let txt;
-    if (!h) txt = 'Nedeljom ne radimo';
+    if (!h) txt = 'Nedeljom ne radimo. Odmaramo se, kao i vi.';
     else if (t >= h[0] && t < h[1]) txt = '<b>Otvoreno</b> danas do ' + h[1] + ':00';
     else txt = 'Danas radimo ' + String(h[0]).padStart(2, '0') + ':00–' + h[1] + ':00';
     el.innerHTML = txt;
@@ -165,9 +165,9 @@
           const j = await r.json();
           if (!r.ok || !j.success) throw new Error('send');
           f.reset();
-          say('Upit je poslat. Javićemo vam se na kontakt koji ste ostavili.', 'ok');
+          say('Stiglo je. Javljamo se uskoro, po mogućstvu pre nego što ogladnite.', 'ok');
         } catch (err) {
-          say('Upit nije poslat. Pokušajte ponovo ili nas pozovite na 063 457 966.', 'err');
+          say('Nešto je zapelo i upit nije poslat. Probajte ponovo ili nas pozovite na 063 457 966.', 'err');
         }
         btn.disabled = false;
       });
