@@ -17,6 +17,7 @@ MAIL = 'restorankodcesme@gmail.com'
 MAPS = 'https://maps.app.goo.gl/VH5N378zyH3riDam6'
 LAT, LNG = 43.8293121, 19.8031832
 INSTA = 'https://www.instagram.com/kodcesme_restaurant/'
+RECENZIJA = 'https://search.google.com/local/writereview?placeid=ChIJZ27r_bAtWEcRL7yc8d-2eZg'   # direktan link za pisanje recenzije
 
 # Recenzije sa Google profila (stanje 16. 12. 2026: ocena 4,9 od 97). Tekst je kako su ga gosti napisali;
 # kod Predraga je izvod. Slike su one koje je taj gost postavio uz recenziju.
@@ -350,7 +351,7 @@ def pocetna():
       <div class="recenzije">
         {recenzije()}
       </div>
-      <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Sve recenzije na Google-u</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
+      <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Pogledajte sve recenzije</a><a class="btn btn-line" href="{RECENZIJA}" target="_blank" rel="noopener">Ostavite recenziju</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
     </div>
   </section>
 
