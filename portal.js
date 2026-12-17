@@ -141,16 +141,37 @@
       all(() => sb.from('deliveries').select('*').gte('day', a).lte('day', b))
     ];
     if (me.role !== 'employee') qs.push(all(() => sb.from('profiles').select('*').order('full_name')));
-    qs.push(all(() => sb.from('firms').select('*').order('name')));
+    qs.push(me.role === 'restaurant' ? all(() => sb.from('firms').select('*').order('name'))
+      : me.role === 'admin' ? all(() => sb.from('firms').select(FIRM_COLS).order('name')) : myFirmInfo());
+    if (me.role === 'restaurant') qs.push(sb.from('firm_private').select('firm_id,note'));
     const r = await Promise.all(qs);
     if (r[0].error) throw r[0].error;
     settings = r[0].data;
     D.dishes = r[1]; D.orders = r[2]; D.deliveries = r[3];
     D.people = me.role !== 'employee' ? r[4] : [me];
+    if (me.role === 'restaurant') {
+      // Napomene o firmama su u posebnoj tabeli koju vidi samo restoran (db/005). Dok ona ne postoji, čitaju se iz stare kolone.
+      const n = r.pop();
+      st.notesTable = !n.error;
+      D.notes = st.notesTable ? Object.fromEntries((n.data || []).map(x => [x.firm_id, x.note])) : null;
+    }
     D.firms = r[r.length - 1];
     if (me.firm_id) firm = D.firms.find(f => f.id === me.firm_id) || null;
   }
   async function reload() { await loadCore(); render(); }
+  // Administrator firme čita samo kolone koje mu trebaju; napomena restorana o firmi nije među njima.
+  const FIRM_COLS = 'id,name,address,contact,mode,payment,discount_pct,payment_days,default_slot,invite_token,invite_open,active';
+  // Zaposleni ne čita red firme: dobija samo naziv, ko poručuje i uobičajeni termin.
+  async function myFirmInfo() {
+    const r = await sb.rpc('my_firm_info');
+    if (!r.error) return r.data || [];
+    const old = await sb.from('firms').select('id,name,mode,active,default_slot');   // dok db/005 nije pokrenut
+    if (old.error) throw old.error;
+    return old.data || [];
+  }
+  const firmNote = f => (f && f.id ? (D.notes ? D.notes[f.id] : f.note) : '') || '';
+  // Nalog kome su obrisani lični podaci: ostaje samo zbog starih obroka u obračunu i ne prikazuje se u spiskovima.
+  const gone = p => !p.active && !p.phone && !p.email;
 
   const dayList = () => {
     const days = [...new Set(D.dishes.map(d => d.day))].sort();
@@ -375,7 +396,7 @@
   /* Spisak ljudi jedne firme: dodavanje, nova lozinka, gašenje, link za samostalnu prijavu.
      Koristi ga i administrator firme i restoran. */
   function peopleBlock(f, isAdmin) {
-    const all = D.people.filter(p => p.firm_id === f.id).sort((a, b) => (b.active - a.active) || a.full_name.localeCompare(b.full_name));
+    const all = D.people.filter(p => p.firm_id === f.id && !gone(p)).sort((a, b) => (b.active - a.active) || a.full_name.localeCompare(b.full_name));
     const link = PORTAL_URL + '#poziv/' + f.invite_token;
     const cred = st.cred && st.cred.firm === f.id ? st.cred : null;
     return `${isAdmin ? `<div class="p-head"><div><h1>Zaposleni</h1><p>Svako sa spiska ima svoj nalog i bira obroke na telefonu.</p></div></div>` : ''}
@@ -551,7 +572,7 @@
   function firmsView() {
     const sel = st.firm && firmById(st.firm);
     if (sel) return firmDetail(sel);
-    const staff = D.people.filter(p => p.role === 'restaurant');
+    const staff = D.people.filter(p => p.role === 'restaurant' && !gone(p));
     return `<div class="p-head"><div><h1>Firme</h1><p>Otvorite firmu, napravite nalog njenom administratoru i pošaljite mu podatke za prijavu.</p></div></div>
     <div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Firma</th><th>Ko poručuje</th><th>Plaćanje</th><th class="num">Ljudi</th><th class="num">Danas + 13 dana</th><th></th></tr></thead><tbody>
       ${D.firms.map(f => `<tr class="${f.active ? '' : 'off'}"><td><b>${esc(f.name)}</b>${f.address ? `<div class="note">${esc(f.address)}</div>` : ''}</td><td>${f.mode === 'self' ? 'Svako za sebe' : 'Administrator'}</td>
@@ -576,7 +597,7 @@
       <label>Plaćanje<select name="payment"><option value="faktura" ${f.payment === 'faktura' ? 'selected' : ''}>Mesečna faktura (standardne cene)</option><option value="preplata" ${f.payment === 'preplata' ? 'selected' : ''}>Preplata unapred (povoljnije)</option></select></label>
       <label>Popust za preplatu (%)<input name="discount_pct" type="number" min="0" max="50" value="${esc(f.discount_pct)}"></label>
       <label>Valuta fakture (dana)<input name="payment_days" type="number" min="0" max="120" value="${esc(f.payment_days || 0)}"></label>
-      <label>Napomena (vidi samo restoran)<input name="note" maxlength="300" value="${esc(f.note || '')}"></label>
+      <label>Napomena (vidi samo restoran)<input name="note" maxlength="300" value="${esc(firmNote(f))}"></label>
       ${f.id ? `<label class="check"><input type="checkbox" name="active" ${f.active ? 'checked' : ''}> Firma je aktivna (isključite da privremeno ne može da poručuje)</label>` : ''}
       <button class="btn btn-navy btn-sm" type="submit">${f.id ? 'Sačuvaj izmene' : 'Napravi firmu'}</button></form>`;
   }
@@ -663,8 +684,8 @@
     }
     if (a === 'delete') {
       const p = personById(t.dataset.person);
-      if (!confirm('Obrisati zauvek: ' + p.full_name + '? Brišu se i svi njegovi obroci, i u obračunu. Ovo ne može da se vrati.')) return;
-      return act(() => api('nalog', { action: 'delete', person_id: p.id }), 'Obrisano.');
+      if (!confirm('Obrisati zauvek: ' + p.full_name + '? Brišu se ime, telefon i alergeni, i nalog više ne može da se vrati. Obroci koji su već poručeni ostaju u obračunu.')) return;
+      return act(() => api('nalog', { action: 'delete', person_id: p.id }), 'Lični podaci su obrisani. Obroci ostaju u obračunu.');
     }
     if (a === 'activate') return act(() => api('nalog', { action: 'activate', person_id: t.dataset.person }), 'Nalog je ponovo aktivan.');
     if (a === 'invite-toggle') return act(() => rpc('set_invite_open', { p_open: !firm.invite_open }));
@@ -749,11 +770,14 @@
       });
     }
     if (f.id === 'firmForm') {
-      const row = { name: v('name'), address: v('address') || null, contact: v('contact') || null, payment: v('payment'), discount_pct: Math.max(0, Math.min(50, Number(v('discount_pct')) || 0)), payment_days: Math.max(0, Math.min(120, Math.round(Number(v('payment_days')) || 0))), note: v('note') || null };
+      const row = { name: v('name'), address: v('address') || null, contact: v('contact') || null, payment: v('payment'), discount_pct: Math.max(0, Math.min(50, Number(v('discount_pct')) || 0)), payment_days: Math.max(0, Math.min(120, Math.round(Number(v('payment_days')) || 0))) };
+      if (!st.notesTable) row.note = v('note') || null;   // stara kolona, dok db/005 nije pokrenut
       if (f.dataset.id) row.active = fd.get('active') === 'on';
       return act(async () => {
         const q = f.dataset.id ? sb.from('firms').update(row).eq('id', f.dataset.id) : sb.from('firms').insert(row).select().single();
         const { data, error } = await q; if (error) throw error;
+        const fid = f.dataset.id || (data && data.id);
+        if (st.notesTable && fid) { const n = await sb.from('firm_private').upsert({ firm_id: fid, note: v('note') || null, updated_at: new Date().toISOString() }); if (n.error) throw n.error; }
         if (!f.dataset.id && data) { st.firm = data.id; st.cred = null; }
       }, f.dataset.id ? 'Sačuvano.' : 'Firma je napravljena. Sada dodajte njenog administratora.');
     }

@@ -729,6 +729,8 @@ fieldset.alg input{width:20px;height:20px;accent-color:var(--navy);padding:0;fle
 .clash{display:inline-block;margin-top:6px;background:var(--warn);color:#fff;font-size:.82rem;font-weight:700;padding:4px 10px;border-radius:6px;line-height:1.35;letter-spacing:.01em}
 .clash.soft{background:#e3c9a4;color:#4a2409}
 .choice .d.clash{justify-self:start}
+/* .choice .d boji tekst u sivo i time je gazio belu boju upozorenja; ovde je vraćamo */
+.choice .d.clash:not(.soft){color:#fff}
 .choice label:has(.clash:not(.soft)){border-color:var(--warn);background:#f7e4da}
 .tbl tr.row-clash td{background:#f7e4da}
 .clash-n{color:var(--warn)}

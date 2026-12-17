@@ -3,8 +3,10 @@
 //  link        { person_id }                         -> { token }        (novi lični link; otključava zaključan PIN)
 //  deactivate  { person_id }                         -> nalog ugašen, buduće porudžbine obrisane
 //  activate    { person_id }
-//  delete      { person_id }   samo restoran, samo ugašen nalog
+//  delete      { person_id }   samo restoran, samo ugašen nalog: briše lične podatke, obroci ostaju u obračunu
 const { admin, normPhone, phoneEmail, send, caller, body, clean, randomPassword, newLink, closeDevices } = require('./_lib');
+const crypto = require('crypto');
+const GONE_NAME = 'Obrisan nalog';
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Samo POST.' });
@@ -50,13 +52,21 @@ module.exports = async (req, res) => {
       await sb.from('orders').delete().eq('employee_id', p.id).gte('day', tomorrow);
       return send(res, 200, { ok: true });
     }
-    if (b.action === 'delete') {   // samo restoran, samo ugašen nalog: briše osobu i njene porudžbine zauvek
+    if (b.action === 'delete') {   // samo restoran, samo ugašen nalog: brišu se lični podaci, a obroci ostaju u obračunu
       if (me.role !== 'restaurant' || p.active || p.id === me.id) return send(res, 400, { error: 'Prvo ugasite nalog, pa ga onda obrišite.' });
-      const { error } = await sb.auth.admin.deleteUser(p.id);
+      // Nalog ostaje kao prazna ljuska da bi stari obroci i dalje imali kome da pripadaju; broj telefona se oslobađa.
+      const { error } = await sb.auth.admin.updateUserById(p.id, { email: phoneEmail('obrisan-' + crypto.randomUUID()), email_confirm: true, user_metadata: { full_name: null }, ban_duration: '876000h' });
       if (error) return send(res, 400, { error: error.message });
+      const { error: e2 } = await sb.from('profiles').update({ full_name: GONE_NAME, phone: null, email: null, allergens: [], allergy_note: null, allergy_done: false, pin_set: false, active: false }).eq('id', p.id);
+      if (e2) return send(res, 400, { error: e2.message });
+      await sb.from('pins').delete().eq('user_id', p.id);
+      await sb.from('access_links').delete().eq('user_id', p.id);
+      await closeDevices(sb, p.id);
+      await sb.from('orders').update({ note: null }).eq('employee_id', p.id);   // napomene uz obroke mogu da sadrže lične podatke
       return send(res, 200, { ok: true });
     }
     if (b.action === 'activate') {
+      if (!p.phone && !p.email) return send(res, 400, { error: 'Ovaj nalog je obrisan i ne može da se vrati. Napravite novi.' });
       await sb.from('profiles').update({ active: true }).eq('id', p.id);
       await sb.auth.admin.updateUserById(p.id, { ban_duration: 'none' });
       return send(res, 200, { ok: true });

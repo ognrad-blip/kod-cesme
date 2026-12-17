@@ -5,7 +5,7 @@
 //  POST { device }                     -> nova propusnica za već prijavljen uređaj  -> { access_token, expires_at }
 //  POST { device, logout: true }       -> odjava ovog uređaja
 // Uređaj ostaje prijavljen dok se osoba ne odjavi, ne dobije novi link ili joj se nalog ne ugasi.
-const { admin, normPhone, send, body, clean, sha, validPin, hashPin, checkPin, openDevice, refreshDevice, closeDevices, MAX_FAILS } = require('./_lib');
+const { admin, normPhone, send, body, clean, sha, validPin, hashPin, checkPin, openDevice, refreshDevice, closeDevices, ipKey, tooManyTries, noteTry, MAX_FAILS, TRY_MINUTES } = require('./_lib');
 
 async function linkRow(sb, t) {
   if (!t) return null;
@@ -47,19 +47,28 @@ module.exports = async (req, res) => {
 
     const phone = normPhone(b.phone);
     const WRONG = 'Pogrešan broj telefona ili PIN.';
+    const LOCKED = 'PIN je zaključan posle 5 pogrešnih pokušaja. Zamolite administratora firme da vam pošalje novi link.';
     if (!phone) return send(res, 400, { error: 'Upišite broj mobilnog, npr. 065 123 4567.' });
+    const net = ipKey(req);
+    if (await tooManyTries(sb, net)) return send(res, 429, { error: `Previše pogrešnih pokušaja sa ove mreže. Sačekajte ${TRY_MINUTES} minuta pa probajte ponovo.` });
     const { data: p } = await sb.from('profiles').select('id,active').eq('phone', phone).maybeSingle();
-    if (!p) return send(res, 401, { error: WRONG });
+    if (!p) { await noteTry(sb, net); return send(res, 401, { error: WRONG }); }
     if (!p.active) return send(res, 403, { error: 'Ovaj nalog je ugašen. Javite se administratoru firme.' });
     const { data: pin } = await sb.from('pins').select('*').eq('user_id', p.id).maybeSingle();
     if (!pin) return send(res, 401, { error: 'Još niste izabrali PIN. Otvorite lični link koji vam je poslao administrator firme.' });
-    if (pin.fails >= MAX_FAILS) return send(res, 423, { error: 'PIN je zaključan posle 5 pogrešnih pokušaja. Zamolite administratora firme da vam pošalje novi link.' });
+    if (pin.fails >= MAX_FAILS) return send(res, 423, { error: LOCKED });
+    // Pokušaj se upisuje PRE provere PIN-a, i to samo ako brojač u međuvremenu niko nije promenio.
+    // Kad više pokušaja stigne u istom trenutku, upis uspe samo jednom od njih, a ostali se odbijaju bez provere.
+    // Tako niko ne može da isproba više od 5 PIN-ova, ma koliko zahteva poslao odjednom.
+    const { data: took, error: e1 } = await sb.from('pins').update({ fails: pin.fails + 1 }).eq('user_id', p.id).eq('fails', pin.fails).select('user_id');
+    if (e1) throw e1;
+    if (!took || !took.length) return send(res, 429, { error: 'Stiglo je više pokušaja u istom trenutku. Sačekajte par sekundi pa probajte ponovo.' });
     if (!checkPin(b.pin, pin.pin_hash)) {
-      const fails = pin.fails + 1;
-      await sb.from('pins').update({ fails }).eq('user_id', p.id);
-      return send(res, 401, { error: fails >= MAX_FAILS ? 'PIN je zaključan posle 5 pogrešnih pokušaja. Zamolite administratora firme da vam pošalje novi link.' : WRONG + ` Ostalo pokušaja: ${MAX_FAILS - fails}.` });
+      await noteTry(sb, net);
+      const left = MAX_FAILS - (pin.fails + 1);
+      return send(res, 401, { error: left <= 0 ? LOCKED : WRONG + ` Ostalo pokušaja: ${left}.` });
     }
-    if (pin.fails) await sb.from('pins').update({ fails: 0 }).eq('user_id', p.id);
+    await sb.from('pins').update({ fails: 0 }).eq('user_id', p.id);
     return send(res, 200, await openDevice(sb, p.id));
   } catch (e) {
     return send(res, 500, { error: 'Greška na serveru: ' + e.message });

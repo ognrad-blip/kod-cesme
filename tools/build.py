@@ -294,7 +294,7 @@ def pocetna():
     <div class="wrap split">
       <div>
         <h2>Topao ručak za vašu firmu. Bez telefoniranja i bez pitanja „ko je šta naručio“.</h2>
-        <p class="lead">Svaka firma dobija svoj nalog. Birate jela do sedam dana unapred, predomišljate se do 24 sata pre isporuke, a mi dovozimo u termin koji vam odgovara. Topao, naravno.</p>
+        <p class="lead">Svaka firma dobija svoj nalog. Birate jela do sedam dana unapred, predomišljate se do 10 sati dan pre isporuke, a mi dovozimo u termin koji vam odgovara. Topao, naravno.</p>
         <div class="cta"><a class="btn btn-gold" href="/ketering">Kako radi ketering</a></div>
       </div>
       {pic('k-gulas', 'Gulaš u zemljanoj posudi', '(max-width:860px) 260px, 380px', 'ring')}
@@ -475,7 +475,7 @@ def ketering():
       <ol class="steps">
         <li><b>Otvaramo vam nalog</b><span>Dogovorimo cenu i termin dostave, a vi dobijate pristup portalu za svoju firmu.</span></li>
         <li><b>Birate do 7 dana unapred</b><span>Jedna osoba poručuje za sve, ili svako bira svoje. Vaša firma, vaša pravila.</span></li>
-        <li><b>Menjate do 24 h ranije</b><span>Porudžbina se zaključava dan pre isporuke u 12:00. Do tada se slobodno predomišljajte.</span></li>
+        <li><b>Menjate do 10 h dan ranije</b><span>Jelo se zaključava dan pre isporuke u 10:00, a termin dostave u 22:00. Do tada se slobodno predomišljajte.</span></li>
         <li><b>Stiže toplo, račun mesečno</b><span>Dovozimo u dogovoreni termin. Na kraju meseca stiže jedna faktura sa spiskom obroka, umesto gomile računa po fiokama.</span></li>
       </ol>
     </div>
@@ -485,11 +485,11 @@ def ketering():
       <div>
         <h2 class="h-sec">Pravila ukratko</h2>
         <table class="rules">
-          <tr><th>Poručivanje</th><td>Od 7 dana do najkasnije 24 sata pre isporuke</td></tr>
+          <tr><th>Poručivanje</th><td>Do 7 dana unapred, najkasnije do 10:00 dan pre isporuke</td></tr>
           <tr><th>Izmene i otkazivanje</th><td>Besplatno do zaključavanja dana</td></tr>
           <tr><th>Ko poručuje</th><td>Administrator firme za sve, ili svaki zaposleni za sebe</td></tr>
           <tr><th>Dostava</th><td>Od Užica do Sušice, u terminu koji izaberete</td></tr>
-          <tr><th>Plaćanje</th><td>Mesečna faktura na firmu</td></tr>
+          <tr><th>Plaćanje</th><td>Mesečna faktura na firmu, ili preplata unapred uz popust</td></tr>
         </table>
       </div>
       <div>

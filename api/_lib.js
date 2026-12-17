@@ -79,6 +79,29 @@ async function refreshDevice(sb, device) {
 }
 const closeDevices = (sb, userId) => sb.from('devices').delete().eq('user_id', userId);
 
+// ---- Ograničenje pogrešnih prijava po mreži (tabela login_tries, db/005) ----
+// Najviše TRY_MAX pogrešnih pokušaja sa jedne adrese u TRY_MINUTES minuta. Čuva se samo otisak adrese.
+// Ako tabela još ne postoji (db/005 nije pokrenut), ograničenje se preskače; brojač po nalogu radi i bez nje.
+const TRY_MAX = 20, TRY_MINUTES = 15;
+function ipKey(req) {
+  const h = (req && req.headers) || {};
+  const ip = String(h['x-real-ip'] || String(h['x-forwarded-for'] || '').split(',')[0] || '').trim();
+  return ip ? sha('ip:' + ip) : '';
+}
+async function tooManyTries(sb, key) {
+  if (!key) return false;
+  const since = new Date(Date.now() - TRY_MINUTES * 6e4).toISOString();
+  const { count, error } = await sb.from('login_tries').select('ip_hash', { count: 'exact', head: true }).eq('ip_hash', key).gte('at', since);
+  return !error && (count || 0) >= TRY_MAX;
+}
+async function noteTry(sb, key) {
+  if (!key) return;
+  try {
+    await sb.from('login_tries').insert({ ip_hash: key });
+    await sb.from('login_tries').delete().lt('at', new Date(Date.now() - 864e5).toISOString());   // stariji od jednog dana više ne trebaju
+  } catch (e) { }
+}
+
 function send(res, code, body) {
   res.statusCode = code;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -102,4 +125,4 @@ function body(req) {
 
 const clean = (s, n) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, n);
 
-module.exports = { URL, SERVICE, ANON, admin, normPhone, phoneEmail, send, caller, body, clean, sha, randomPassword, validPin, hashPin, checkPin, newLink, openDevice, refreshDevice, closeDevices, MAX_FAILS, LINK_DAYS };
+module.exports = { URL, SERVICE, ANON, admin, normPhone, phoneEmail, send, caller, body, clean, sha, randomPassword, validPin, hashPin, checkPin, newLink, openDevice, refreshDevice, closeDevices, ipKey, tooManyTries, noteTry, MAX_FAILS, LINK_DAYS, TRY_MINUTES };

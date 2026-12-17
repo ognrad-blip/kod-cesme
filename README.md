@@ -1,7 +1,9 @@
 # Restoran Kod Česme
 
-Sajt restorana i portal za ketering firmi (probna verzija).
+Sajt restorana i portal za porudžbine firmi.
 
-- `index.html`, `styles.css`, `app.js`: statičan sajt, bez build koraka
-- `img/`: obrađene fotografije
-- Portal (`#portal`) trenutno radi sa primer podacima koji se čuvaju u pregledaču (localStorage). Pravi nalozi i baza dolaze u sledećoj fazi.
+- `index.html`, `jelovnik/`, `ketering/`, `portal/`: strane sajta. Ne menjaju se ručno, pravi ih `python3 tools/build.py` (pregled) ili `python3 tools/build.py --live` (objava).
+- `styles.css`, `app.js`: izgled i ponašanje sajta. `portal.js`: portal za firme (`/portal`).
+- `api/`: serverske funkcije portala (Vercel): prijava PIN-om, nalozi, registracija, podešavanje baze.
+- `db/`: tabele i pravila pristupa baze (Supabase), po redu. Nove datoteke pokreće `/api/setup` uz tajni kod.
+- `img/`, `fonts/`: obrađene fotografije i fontovi.
