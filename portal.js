@@ -273,7 +273,7 @@
   /* ---------- prijava ---------- */
   function loginView() {
     return shell(`<div class="login">
-      <h1>Prijava za firme</h1>
+      <h1>Prijava za <em>firme</em></h1>
       <p class="lead">Upišite broj mobilnog telefona i PIN koji ste izabrali kad ste prvi put otvorili lični link.</p>
       <form class="p-form" id="loginForm" autocomplete="on">
         <label>Broj mobilnog telefona<input name="phone" type="tel" autocomplete="tel" required placeholder="065 123 4567"></label>

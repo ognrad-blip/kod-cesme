@@ -739,7 +739,12 @@ def nema_strane():
 def portal():
     return head('Portal za firme · Kod Česme', 'Prijava za firme koje poručuju ručak iz restorana Kod Česme.', '/portal').replace(
         '<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace(
-        '<script defer src="/_vercel/insights/script.js"></script>', '') + f'''<body class="portal-page">
+        '<script defer src="/_vercel/insights/script.js"></script>', '').replace(
+        '<link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="/fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="/styles.css">',
+        '<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
+        '<link rel="preload" href="/fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
+        '<link rel="stylesheet" href="/styles.css">\n<link rel="stylesheet" href="/portal.css">').replace(
+        '<meta name="theme-color" content="#0b2620">', '<meta name="theme-color" content="#0a1f1a">') + f'''<body class="portal-page">
 <div id="portal" class="portal"></div>
 <noscript><p style="padding:40px 24px">Portal radi samo sa uključenim JavaScript-om. Porudžbine primamo i telefonom: <a href="tel:{TEL}">{TEL_TXT}</a>.</p></noscript>
 <script src="/vendor/supabase.js" defer></script>
