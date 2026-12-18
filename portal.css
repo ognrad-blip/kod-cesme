@@ -202,3 +202,11 @@
   .portal-page .panel{padding:18px 16px}
   .portal-page .choice label{padding:14px 14px;gap:4px 12px}
 }
+/* Koraci statusa na uskom telefonu: Inter je širi od Garamonda, pa se vidi samo natpis trenutnog koraka */
+@media screen and (max-width:480px){
+  .portal-page .steps li{font-size:.72rem;letter-spacing:0}
+  .portal-page .steps li>span,.portal-page .steps li>small{display:none}
+  .portal-page .steps li.now>span,.portal-page .steps li.now>small{display:block;white-space:nowrap}
+  .portal-page .steps li.now:first-child{justify-items:start;text-align:left}
+  .portal-page .steps li.now:last-child{justify-items:end;text-align:right}
+}
