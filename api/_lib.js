@@ -24,7 +24,15 @@ const MAX_FAILS = 5;           // posle 5 pogrešnih PIN-ova nalog čeka novi li
 
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const randomPassword = () => crypto.randomBytes(24).toString('base64url');   // prava lozinka naloga; niko je ne zna, prijava ide PIN-om
-const validPin = p => /^\d{4}$/.test(String(p || ''));
+// PIN: zaposleni i administratori firmi 4 cifre; nalozi restorana (vide sve firme) 6 cifara kad sledeći put dobiju lični link.
+const validPin = (p, n) => new RegExp('^\\d{' + (n || 4) + '}$').test(String(p || ''));
+const loginPin = p => /^\d{4,6}$/.test(String(p || ''));   // pri prijavi: stari PIN restorana od 4 cifre važi dok se ne zameni
+// Prvi dan isporuke kome rok za izmenu još nije prošao, po vremenu u Srbiji (isto pravilo kao order_open u bazi).
+function firstOpenDay(cutoffHour) {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Belgrade' }));
+  now.setDate(now.getDate() + (now.getHours() < cutoffHour ? 1 : 2));
+  return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+}
 function hashPin(pin) {
   const salt = crypto.randomBytes(16).toString('hex');
   return salt + ':' + crypto.scryptSync(String(pin), salt, 32).toString('hex');
@@ -125,4 +133,4 @@ function body(req) {
 
 const clean = (s, n) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, n);
 
-module.exports = { URL, SERVICE, ANON, admin, normPhone, phoneEmail, send, caller, body, clean, sha, randomPassword, validPin, hashPin, checkPin, newLink, openDevice, refreshDevice, closeDevices, ipKey, tooManyTries, noteTry, MAX_FAILS, LINK_DAYS, TRY_MINUTES };
+module.exports = { URL, SERVICE, ANON, admin, normPhone, phoneEmail, send, caller, body, clean, sha, randomPassword, validPin, loginPin, firstOpenDay, hashPin, checkPin, newLink, openDevice, refreshDevice, closeDevices, ipKey, tooManyTries, noteTry, MAX_FAILS, LINK_DAYS, TRY_MINUTES };

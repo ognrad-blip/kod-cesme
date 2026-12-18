@@ -1,4 +1,5 @@
 // Zaposleni se sam prijavljuje preko zajedničkog linka svoje firme (/portal#poziv/<kod>) i bira PIN.
+// Nalog odmah radi, ali poručivanje se otključava tek kad ga administrator firme odobri (db/008).
 //  GET  ?kod=...                              -> { firm }
 //  POST { kod, full_name, phone, pin }        -> { device, access_token, expires_at }
 const { admin, normPhone, phoneEmail, send, body, clean, randomPassword, validPin, hashPin, openDevice } = require('./_lib');
@@ -23,7 +24,9 @@ module.exports = async (req, res) => {
   try {
     const { data: u, error } = await sb.auth.admin.createUser({ email: phoneEmail(phone), password: randomPassword(), email_confirm: true, user_metadata: { full_name } });
     if (error) return send(res, 400, { error: /already/i.test(error.message) ? 'Ovaj broj već ima nalog.' : error.message });
-    const { error: e2 } = await sb.from('profiles').insert({ id: u.user.id, firm_id: f.id, role: 'employee', full_name, phone });
+    const row = { id: u.user.id, firm_id: f.id, role: 'employee', full_name, phone };
+    let { error: e2 } = await sb.from('profiles').insert(Object.assign({ approved: false }, row));
+    if (e2 && /approved/.test(e2.message)) ({ error: e2 } = await sb.from('profiles').insert(row));   // dok db/008 nije pokrenut
     if (e2) { await sb.auth.admin.deleteUser(u.user.id); return send(res, 400, { error: e2.message }); }
     await sb.from('pins').insert({ user_id: u.user.id, pin_hash: hashPin(b.pin) });
     await sb.from('profiles').update({ pin_set: true }).eq('id', u.user.id);
