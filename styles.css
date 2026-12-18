@@ -797,6 +797,7 @@ p.st-problem span{font-weight:400;opacity:.9}
 .log-btn{margin-top:14px}
 .log-tbl td{font-size:.9rem}
 .sum.bal{border-top:0;padding-top:0;margin-top:12px;justify-content:flex-start;gap:14px 44px}
+@media (min-width:701px){.tbl td.num+td:not(.num),.tbl th.num+th:not(.num){padding-left:28px}}
 .sum b.neg{color:var(--warn)}
 .pay .p-form.inline{margin-top:18px}
 .tbl-wrap:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
