@@ -68,7 +68,7 @@
   /* ---------- stanje ---------- */
   let sb = null, me = null, firm = null, settings = null;
   const st = { tab: null, day: null, week: 0, month: null, msg: null, err: null, cred: null, open: {}, busy: false };
-  let D = { dishes: [], orders: [], deliveries: [], people: [], firms: [] };
+  let D = { dishes: [], orders: [], deliveries: [], people: [], firms: [], status: [], cancels: [] };
   let pollTimer = null;
 
   const say = (msg, err) => { st.msg = err ? null : msg; st.err = err ? msg : null; };
@@ -144,7 +144,12 @@
     qs.push(me.role === 'restaurant' ? all(() => sb.from('firms').select('*').order('name'))
       : me.role === 'admin' ? all(() => sb.from('firms').select(FIRM_COLS).order('name')) : myFirmInfo());
     if (me.role === 'restaurant') qs.push(sb.from('firm_private').select('firm_id,note'));
-    const r = await Promise.all(qs);
+    // Statusi porudžbina (db/006). Dok tabele ne postoje, portal radi kao ranije, bez statusa.
+    const stq = Promise.all([sb.from('day_status').select('*').gte('day', a).lte('day', b),
+      me.role === 'employee' ? Promise.resolve({ data: [] }) : sb.from('order_cancels').select('*').gte('day', a).lte('day', b)]);
+    const [r, [sr, cr]] = await Promise.all([Promise.all(qs), stq]);
+    st.statusOn = !sr.error;
+    D.status = sr.data || []; D.cancels = cr.error ? [] : cr.data || [];
     if (r[0].error) throw r[0].error;
     settings = r[0].data;
     D.dishes = r[1]; D.orders = r[2]; D.deliveries = r[3];
@@ -196,6 +201,31 @@
   const algText = p => [...(p.allergens || []).map(a => AL[a] || a), p.allergy_note].filter(Boolean).join(', ');
   const algBadge = p => { const t = algText(p); return t ? `<span class="al" title="Alergeni i napomene">${esc(t)}</span>` : ''; };
   const tagHtml = t => (t || []).map(x => x === 'posno' ? '<span class="tag">Posno</span>' : x === 'rec' ? '<span class="tag rec">Preporuka</span>' : '').join('');
+
+  /* ---------- status porudžbine (po firmi i danu) ---------- */
+  const STEPS = [['poslata', 'Poslata'], ['prihvacena', 'Prihvaćena'], ['priprema', 'U pripremi'], ['naputu', 'Na putu'], ['dostavljena', 'Dostavljena']];
+  const STL = Object.assign(Object.fromEntries(STEPS), { otkazana: 'Otkazana', problem: 'Problem' });
+  const hm = ts => ts ? new Date(ts).toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Belgrade' }) : '';
+  const cancelsOf = (fid, day) => D.cancels.filter(c => c.firm_id === fid && c.day === day && !(c.employee_id && personOrder(c.employee_id, day)));
+  function dayStat(fid, day) {
+    const s = D.status.find(x => x.firm_id === fid && x.day === day) || {};
+    const has = firmOrders(fid, day).length > 0, accepted = s.accepted_at || !orderOpen(day);
+    let k = null, at = null;
+    if (!has) k = cancelsOf(fid, day).length ? 'otkazana' : null;
+    else if (s.delivered_at) { k = 'dostavljena'; at = s.delivered_at; }
+    else if (s.sent_at) { k = 'naputu'; at = s.sent_at; }
+    else if (s.prep_at || (accepted && day <= todayIso())) { k = 'priprema'; at = s.prep_at; }
+    else if (accepted) { k = 'prihvacena'; at = s.accepted_at || null; }
+    else k = 'poslata';
+    return { k, at, s, problem: s.problem && !s.resolved_at ? s : null, manual: !!(s.accepted_at || s.prep_at || s.sent_at || s.delivered_at) };
+  }
+  const stPill = (k, at) => k ? `<span class="st st-${k}">${STL[k]}${at ? ' · ' + hm(at) : ''}</span>` : '';
+  function stepper(x) {
+    const i = STEPS.findIndex(s => s[0] === x.k);
+    return `<ol class="steps" aria-label="Status porudžbine">${STEPS.map(([k, t], j) => `<li data-n="${j + 1}" class="${j < i ? 'done' : j === i ? 'now' : ''}"${j === i ? ' aria-current="step"' : ''}><span>${t}</span>${j === i && x.at ? `<small>${hm(x.at)}</small>` : ''}</li>`).join('')}</ol>`;
+  }
+  const problemLine = x => x.problem ? `<p class="st-problem"><b>Problem</b> · ${esc(x.problem.problem)} <span>(${esc(x.problem.problem_by || '')}, ${hm(x.problem.problem_at)})</span></p>` : '';
+  const NEXT = { poslata: ['accept', 'Prihvati'], prihvacena: ['prep', 'U pripremu'], priprema: ['sent', 'Na put'], naputu: ['delivered', 'Dostavljeno'] };
 
   /* ---------- okvir ---------- */
   function shell(inner, tabs) {
@@ -308,8 +338,9 @@
   function employeeView() {
     if (!me.allergy_done) return shell(main(`<div class="panel">${allergyForm(me, 'algForm', 'Pre prvog poručivanja: alergije i intolerancije')}
       <p class="note" style="margin-top:12px">Ovo vidi samo kuhinja i administrator vaše firme, da bi vaša porcija bila spremljena kako treba. Možete da promenite kad god hoćete.</p></div>`, true));
-    const tabs = [['obroci', 'Moji obroci'], ['podaci', 'Moji podaci']];
+    const tabs = [['obroci', 'Moji obroci'], ['ocene', 'Oceni obrok'], ['podaci', 'Moji podaci']];
     if (!st.tab) st.tab = 'obroci';
+    if (st.tab === 'ocene') return shell(main(rateView(), true), tabs);
     if (st.tab === 'podaci') return shell(main(`<div class="p-head"><div><h1>Moji podaci</h1><p>${esc(me.full_name)} · ${esc(showPhone(me.phone))}</p></div></div>
       <div class="panel">${allergyForm(me, 'algForm', 'Alergije i intolerancije')}</div><div class="panel">${passwordForm()}</div>`, true), tabs);
 
@@ -323,6 +354,7 @@
       ${strip}
       <div class="panel">
         <div class="panel-head"><h2>${longDate(day)}</h2>${lockPill(day, settings.order_cutoff_hour)}</div>
+        ${st.statusOn && o ? (x => stepper(x) + problemLine(x))(dayStat(me.firm_id, day)) : ''}
         <div class="choice" role="radiogroup" aria-label="Jelo za ${longDate(day)}">
           ${dishesOf(day).map(x => `<label><input type="radio" name="pick" value="${x.id}" ${o && o.dish_id === x.id ? 'checked' : ''} ${dis ? 'disabled' : ''}><span class="n">${esc(x.name)}${tagHtml(x.tags)}</span><span class="p">${rsd(x.price)}</span>${x.description ? `<span class="d">${esc(x.description)}</span>` : ''}<span class="d">${dishAl(x)}</span>${(c => c.hard.length || c.soft.length ? `<span class="d clash ${c.hard.length ? '' : 'soft'}">${c.hard.length ? 'Nije za vas' : 'Oprez'} · ${esc(clashText(c))}</span>` : '')(clash(me, x))}</label>`).join('')}
           <label><input type="radio" name="pick" value="" ${!o ? 'checked' : ''} ${dis ? 'disabled' : ''}><span class="n">Bez obroka ovog dana</span><span class="p"></span></label>
@@ -336,8 +368,9 @@
 
   /* ---------- ADMINISTRATOR FIRME ---------- */
   function adminView() {
-    const tabs = [['porudzbina', 'Porudžbina'], ['ljudi', 'Zaposleni'], ['obracun', 'Obračun'], ['podesavanja', 'Podešavanja']];
+    const tabs = [['porudzbina', 'Porudžbina'], ['ljudi', 'Zaposleni'], ['obracun', 'Obračun'], ['ocene', 'Oceni obrok'], ['podesavanja', 'Podešavanja']];
     if (!st.tab) st.tab = 'porudzbina';
+    if (st.tab === 'ocene') return shell(main(rateView(), true), tabs);
     if (!firm) return shell(main('<div class="panel"><p>Vaš nalog nije vezan ni za jednu firmu. Javite se restoranu.</p></div>'));
     if (st.tab === 'ljudi') return shell(main(peopleBlock(firm, true)), tabs);
     if (st.tab === 'obracun') return shell(main(firmBilling(firm)), tabs);
@@ -356,6 +389,7 @@
     const slot = slotOf(firm.id, day);
     return head + strip + `<div class="panel">
       <div class="panel-head"><h2>${longDate(day)}</h2>${lockPill(day, settings.order_cutoff_hour)}</div>
+      ${st.statusOn && os.length ? adminStatus(day) : ''}
       <div class="slot-row"><label for="slot">Termin dostave</label>
         <select id="slot" ${sOpen ? '' : 'disabled'}><option value="">Izaberite</option>${settings.slots.map(s => `<option ${s === slot ? 'selected' : ''}>${s}</option>`).join('')}</select>
         <span class="note">${sOpen ? 'menja se do ' + deadlineText(day, settings.slot_cutoff_hour) : 'zaključano'}</span></div>
@@ -375,6 +409,18 @@
       </tbody></table></div>` : '<p class="note" style="margin-top:10px">Još nema zaposlenih. Dodajte ih u delu „Zaposleni“.</p>'}
       <div class="sum"><div><span>Ukupno za ovaj dan</span><b>${obr(sumQty(os))}</b></div><div><span>Iznos${firm.discount_pct ? ' (sa popustom ' + firm.discount_pct + '%)' : ''}</span><b>${rsd(sumAmt(os, firm))}</b></div><div><span>Dostava</span><b>${esc(slot || 'nije izabrano')}</b></div></div>
     </div>`;
+  }
+
+  // Status dostave za administratora: koraci, potvrda prijema i prijava problema.
+  function adminStatus(day) {
+    const x = dayStat(firm.id, day), today = day <= todayIso(), done = x.k === 'dostavljena';
+    return `<div class="st-box">${stepper(x)}
+      ${done ? `<p class="note">Dostavu je potvrdio${x.s.delivered_by === 'restoran' ? ' restoran' : ': ' + esc(x.s.delivered_by || '')} u ${hm(x.s.delivered_at)}.</p>` : ''}
+      ${problemLine(x)}${x.s.problem && x.s.resolved_at ? `<p class="note">Problem „${esc(x.s.problem)}“ je restoran rešio u ${hm(x.s.resolved_at)}.</p>` : ''}
+      ${today ? `<div class="row-btns">${done ? '' : '<button class="btn btn-navy btn-sm" data-act="st" data-st="delivered">Ručak je stigao</button>'}
+        <button class="btn btn-line btn-sm" data-act="problem-open">Prijavi problem</button></div>
+        ${st.open.problem ? `<form class="p-form inline" id="problemForm"><label>Šta nije u redu?<input name="note" maxlength="300" required placeholder="npr. fali jedan gulaš"></label><button class="btn btn-navy btn-sm" type="submit">Pošalji restoranu</button></form>` : ''}`
+        : '<p class="note">Prijem potvrđujete na dan isporuke.</p>'}</div>`;
   }
 
   function adminSettings() {
@@ -487,9 +533,9 @@
 
   /* ---------- RESTORAN ---------- */
   function restaurantView() {
-    const tabs = [['kuhinja', 'Kuhinja'], ['meni', 'Meni'], ['firme', 'Firme'], ['obracun', 'Obračun'], ['podesavanja', 'Podešavanja']];
+    const tabs = [['kuhinja', 'Kuhinja'], ['meni', 'Meni'], ['firme', 'Firme'], ['obracun', 'Obračun'], ['ocene', 'Ocene gostiju'], ['podesavanja', 'Podešavanja']];
     if (!st.tab) st.tab = 'kuhinja';
-    const v = { kuhinja: kitchen, meni: menuEditor, firme: firmsView, obracun: restBilling, podesavanja: restSettings }[st.tab] || kitchen;
+    const v = { kuhinja: kitchen, meni: menuEditor, firme: firmsView, obracun: restBilling, ocene: restRatings, podesavanja: restSettings }[st.tab] || kitchen;
     return shell(main(v()), tabs);
   }
 
@@ -514,6 +560,7 @@
       <div class="panel-head"><h2>${longDate(day)}</h2>${orderOpen(day) ? `<span class="pill">Još se menja do: ${deadlineText(day, settings.order_cutoff_hour)}</span>` : '<span class="pill lock">Konačno</span>'}</div>
       ${newCount ? `<p class="newbar">${newCount} ${newCount === 1 ? 'nova promena' : 'novih promena'} od poslednjeg pregleda <button class="btn btn-navy btn-sm" data-act="seen">Označi kao viđeno</button></p>` : ''}
       ${!m.length ? '<p class="note" style="margin-top:10px">Za ovaj dan nema menija. Unesite ga u delu „Meni“.</p>' : ''}
+      ${st.statusOn ? kitchenStatus(day, fs) : ''}
       ${os.length ? `<h3 class="h-sub">Koliko čega kuvamo · ukupno ${sumQty(os)}</h3>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Jelo</th>${fs.map(f => `<th class="num">${esc(f.name)}</th>`).join('')}<th class="num">Ukupno</th></tr></thead>
       <tbody>${m.map(x => { const t = sumQty(os.filter(o => o.dish_id === x.id)); return `<tr><td>${esc(x.name)}</td>${fs.map(f => { const n = sumQty(os.filter(o => o.firm_id === f.id && o.dish_id === x.id)); return `<td class="num">${n || '·'}</td>`; }).join('')}<td class="num"><b>${t}</b></td></tr>`; }).join('')}</tbody>
@@ -525,12 +572,85 @@
         <td>${c.hard.length ? `<b class="clash">SUKOB · ${esc(clashText({ hard: c.hard, soft: [] }))}</b>` : ''}${c.soft.length ? `<div class="clash soft">${esc(clashText({ hard: [], soft: c.soft }))}</div>` : ''}${!c.hard.length && !c.soft.length ? (algText(p) ? (dishById(o.dish_id) && dishById(o.dish_id).allergens_set ? '<span class="note">u redu</span>' : '<span class="note">alergeni jela nisu upisani</span>') : '') : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <h3 class="h-sub">Pakovanje i dostava</h3>
       <div class="pack">${fs.map(f => { const fo = os.filter(o => o.firm_id === f.id); const named = fo.filter(o => o.employee_id); const bulk = fo.filter(o => !o.employee_id);
-        return `<section class="pack-firm"><header><b>${esc(f.name)}</b><span>${esc(slotOf(f.id, day) || 'termin nije izabran')}${f.address ? ' · ' + esc(f.address) : ''}</span><span class="cnt">${obr(sumQty(fo))}</span></header>
+        const xs = st.statusOn ? dayStat(f.id, day) : null, cx = st.statusOn ? cancelsOf(f.id, day) : [];
+        return `<section class="pack-firm"><header><b>${esc(f.name)}</b>${xs ? `<div class="st-wrap">${stPill(xs.problem ? 'problem' : xs.k)}</div>` : ''}<span>${esc(slotOf(f.id, day) || 'termin nije izabran')}${f.address ? ' · ' + esc(f.address) : ''}</span><span class="cnt">${obr(sumQty(fo))}</span></header>
         <ul>${named.map(o => { const p = personById(o.employee_id) || { full_name: '?' }; const c = clash(p, dishById(o.dish_id)); return `<li class="${isNew(o) ? 'is-new' : ''}"><span>${esc(p.full_name)}</span><span>${esc(dishName(o.dish_id))}</span>${algBadge(p)}${c.hard.length ? `<b class="clash">SUKOB · ${esc(c.hard.join(', '))}</b>` : ''}${o.note ? `<span class="note">${esc(o.note)}</span>` : ''}${isNew(o) ? '<span class="tag rec">novo</span>' : ''}</li>`; }).join('')}
-        ${bulk.map(o => `<li class="${isNew(o) ? 'is-new' : ''}"><span>Bez imena</span><span>${o.qty} × ${esc(dishName(o.dish_id))}</span>${isNew(o) ? '<span class="tag rec">novo</span>' : ''}</li>`).join('')}</ul></section>`; }).join('')}</div>`
+        ${bulk.map(o => `<li class="${isNew(o) ? 'is-new' : ''}"><span>Bez imena</span><span>${o.qty} × ${esc(dishName(o.dish_id))}</span>${isNew(o) ? '<span class="tag rec">novo</span>' : ''}</li>`).join('')}
+        ${cx.map(c => `<li class="is-cancel"><span>${esc(c.person_name || 'Bez imena')}</span><span>${c.employee_id ? '' : c.qty + ' × '}${esc(c.dish_name || '')}</span>${stPill('otkazana', c.at)}</li>`).join('')}</ul></section>`; }).join('')}</div>`
       : '<p style="margin-top:14px">Za ovaj dan još nema porudžbina.</p>'}
       <p class="note" style="margin-top:18px">Poslednje osvežavanje: ${bgNow().toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit' })}</p>
     </div>`;
+  }
+
+  // Praćenje: svaka firma tog dana, njen status i sledeći korak.
+  function kitchenStatus(day, fs) {
+    const extra = [...new Set(D.cancels.filter(c => c.day === day).map(c => c.firm_id))].filter(id => !fs.some(f => f.id === id)).map(firmById).filter(Boolean);
+    const list = fs.concat(extra);
+    if (!list.length) return '';
+    const rows = list.map(f => ({ f, x: dayStat(f.id, day), n: sumQty(firmOrders(f.id, day)), c: cancelsOf(f.id, day) }));
+    const waiting = rows.filter(r => r.x.k === 'poslata').length;
+    const cnt = k => rows.filter(r => r.x.k === k).length;
+    return `<h3 class="h-sub">Praćenje porudžbina</h3>
+      <div class="st-sum">${STEPS.map(([k, t]) => `<span class="st st-${k}${cnt(k) ? '' : ' zero'}">${t} <b>${cnt(k)}</b></span>`).join('')}${rows.some(r => r.x.problem) ? `<span class="st st-problem">Problem <b>${rows.filter(r => r.x.problem).length}</b></span>` : ''}
+        ${waiting > 1 ? `<button class="btn btn-navy btn-sm" data-act="st-all">Prihvati sve (${waiting})</button>` : ''}</div>
+      <div class="tbl-wrap"><table class="tbl st-tbl"><thead><tr><th>Firma</th><th>Termin</th><th class="num">Obroka</th><th>Status</th><th>Sledeći korak</th></tr></thead><tbody>
+      ${rows.map(({ f, x, n, c }) => `<tr class="${x.problem ? 'row-clash' : ''}"><td><b>${esc(f.name)}</b>${c.length ? `<div class="note">${c.length} ${c.length === 1 ? 'otkazan obrok' : 'otkazana obroka'}</div>` : ''}</td>
+        <td class="nowrap">${esc(slotOf(f.id, day) || '–')}</td><td class="num">${n}</td>
+        <td>${stPill(x.k, x.at)}${x.k === 'dostavljena' && x.s.delivered_by && x.s.delivered_by !== 'restoran' ? `<div class="note">potvrdio: ${esc(x.s.delivered_by)}</div>` : ''}${problemLine(x)}</td>
+        <td class="nowrap">${NEXT[x.k] ? `<button class="btn btn-navy btn-sm" data-act="st" data-st="${NEXT[x.k][0]}" data-firm="${f.id}">${NEXT[x.k][1]}</button>` : ''}
+          ${x.problem ? `<button class="btn btn-line btn-sm" data-act="st" data-st="resolve" data-firm="${f.id}">Rešeno</button>` : ''}
+          ${x.manual ? `<button class="linkbtn plain" data-act="st" data-st="undo" data-firm="${f.id}">Vrati korak</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  /* ---------- ocene obroka (po želji; vidi ih samo restoran) ---------- */
+  const starTxt = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
+  let rateCache = { key: null };
+  async function loadRate() {
+    const t = todayIso(), a = iso(addDays(fromIso(t), -7));
+    const os = await all(() => sb.from('orders').select('day,dish_id').eq('employee_id', me.id).gte('day', a).lte('day', t).order('day'));
+    const ids = [...new Set(os.map(o => o.dish_id))];
+    const ds = ids.length ? ((await sb.from('dishes').select('id,name').in('id', ids)).data || []) : [];
+    const r = await sb.from('meal_ratings').select('*').eq('employee_id', me.id).gte('day', a).lte('day', t);
+    rateCache = { key: t, orders: os.slice().sort((x, y) => y.day.localeCompare(x.day)), dishes: ds, ratings: r.error ? null : r.data || [] };
+  }
+  function rateView() {
+    if (rateCache.key !== todayIso()) { if (st.loadErr) return '<p>Ocene nisu mogle da se učitaju.</p>'; const fl = [st.msg, st.err]; loadRate().then(() => { st.msg = fl[0]; st.err = fl[1]; render(); }, e => { st.loadErr = 1; say(rpcErr(e), true); render(); }); return '<p>Učitavam…</p>'; }
+    const head = `<div class="p-head"><div><h1>Kako je bilo?</h1><p>Po želji: ocenite obrok zvezdicama ili napišite koju reč kuvaru, pohvalu ili primedbu. Ocenu i komentar vidi samo restoran.</p></div></div>`;
+    if (rateCache.ratings === null) return head + '<div class="panel"><p>Ocenjivanje još nije uključeno.</p></div>';
+    if (!rateCache.orders.length) return head + '<div class="panel"><p>U poslednjih 7 dana nemate obrok za ocenu.</p></div>';
+    const dn = id => (rateCache.dishes.find(d => d.id === id) || {}).name || '';
+    return head + rateCache.orders.map(o => {
+      const r = rateCache.ratings.find(x => x.day === o.day), k = 'r' + o.day;
+      return `<form class="panel rate-form" data-day="${o.day}"><div class="panel-head"><h2 style="font-size:1.3rem">${longDate(o.day)}</h2>${r ? '<span class="pill">Poslato kuvaru</span>' : ''}</div>
+        <p class="rate-dish">${esc(dn(o.dish_id))}</p>
+        <fieldset class="stars"><legend>Ocena</legend>${[5, 4, 3, 2, 1].map(n => `<input type="radio" id="${k}-${n}" name="stars" value="${n}" ${r && r.stars === n ? 'checked' : ''}><label for="${k}-${n}" title="${n} od 5">★<span class="sr">${n} od 5</span></label>`).join('')}</fieldset>
+        <label class="p-note">Komentar za kuvara (po želji)<textarea name="comment" maxlength="500" rows="2" placeholder="npr. gulaš je bio odličan">${esc(r && r.comment || '')}</textarea></label>
+        <div class="row-btns"><button class="btn btn-navy btn-sm" type="submit">${r ? 'Sačuvaj izmenu' : 'Pošalji kuvaru'}</button>${r ? `<button class="linkbtn plain" type="button" data-act="rate-del" data-day="${o.day}">Obriši ocenu</button>` : ''}</div></form>`;
+    }).join('');
+  }
+  let rrCache = { key: null };
+  async function loadRR() {
+    const t = todayIso(), a = iso(addDays(fromIso(t), -30));
+    const r = await sb.from('meal_ratings').select('*').gte('day', a).lte('day', t).order('updated_at', { ascending: false });
+    rrCache = { key: t, rows: r.error ? null : r.data || [] };
+  }
+  function restRatings() {
+    if (rrCache.key !== todayIso()) { if (st.loadErr) return '<p>Ocene nisu mogle da se učitaju.</p>'; loadRR().then(render, e => { st.loadErr = 1; say(rpcErr(e), true); render(); }); return '<p>Učitavam…</p>'; }
+    const head = `<div class="p-head"><div><h1>Ocene gostiju</h1><p>Poslednjih 30 dana. Ocene i komentare vidite samo vi; firma i kolege ih ne vide.</p></div><div class="controls"><button class="btn btn-line btn-sm" data-act="rr-refresh">Osveži</button></div></div>`;
+    if (rrCache.rows === null) return head + '<div class="panel"><p>Ocenjivanje još nije uključeno.</p></div>';
+    const rows = rrCache.rows;
+    if (!rows.length) return head + '<div class="panel"><p>Još nema ocena. Zaposleni ocenjuju obrok po želji, u delu „Oceni obrok“.</p></div>';
+    const by = {};
+    rows.forEach(r => { const x = by[r.dish_name] = by[r.dish_name] || { n: 0, sum: 0, cnt: 0, com: 0 }; x.cnt++; if (r.stars) { x.n++; x.sum += r.stars; } if (r.comment) x.com++; });
+    const dishes = Object.entries(by).map(([name, x]) => ({ name, avg: x.n ? x.sum / x.n : 0, ...x })).sort((a, b) => b.avg - a.avg || b.n - a.n);
+    const avgAll = rows.filter(r => r.stars).reduce((a, r) => a + r.stars, 0) / (rows.filter(r => r.stars).length || 1);
+    return head + `<div class="panel"><div class="panel-head"><h2 style="font-size:1.3rem">Jela</h2><span class="pill">Prosek ${avgAll.toFixed(1).replace('.', ',')} od 5 · ${rows.filter(r => r.stars).length} ocena</span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Jelo</th><th>Prosek</th><th class="num">Ocena</th><th class="num">Komentara</th></tr></thead><tbody>
+      ${dishes.map(d => `<tr><td>${esc(d.name)}</td><td><span class="stars-ro" aria-label="${d.avg.toFixed(1)} od 5">${starTxt(Math.round(d.avg))}</span> ${d.n ? d.avg.toFixed(1).replace('.', ',') : '–'}</td><td class="num">${d.n}</td><td class="num">${d.com}</td></tr>`).join('')}
+      </tbody></table></div></div>
+      <div class="panel"><h2 style="font-size:1.3rem">Komentari</h2>
+      ${rows.filter(r => r.comment).map(r => { const p = personById(r.employee_id), f = firmById(r.firm_id); return `<div class="rv"><div class="rv-top"><span class="stars-ro">${starTxt(r.stars)}</span><b>${esc(r.dish_name)}</b><span class="note">${shortDate(r.day)} · ${esc(p ? p.full_name : '')}${f ? ', ' + esc(f.name) : ''}</span></div><p>${esc(r.comment)}</p></div>`; }).join('') || '<p class="note">Još nema komentara.</p>'}</div>`;
   }
 
   function menuEditor() {
@@ -670,6 +790,17 @@
     if (a === 'copy') { try { await navigator.clipboard.writeText(t.dataset.text); say('Kopirano.'); } catch (x) { say('Kopiranje nije uspelo; označite tekst i kopirajte ručno.', true); } return render(); }
     if (a === 'refresh') return act(async () => { });
     if (a === 'print') return window.print();
+    if (a === 'st') {
+      const step = t.dataset.st, msg = { accept: 'Porudžbina je prihvaćena.', prep: 'Porudžbina je u pripremi.', sent: 'Porudžbina je na putu.', delivered: 'Dostava je potvrđena.', resolve: 'Problem je označen kao rešen.', undo: 'Korak je vraćen.' }[step];
+      return act(() => rpc('set_day_status', { p_firm: t.dataset.firm || null, p_day: st.day, p_step: step, p_note: null }), msg);
+    }
+    if (a === 'st-all') {
+      const ids = [...new Set(D.orders.filter(o => o.day === st.day).map(o => o.firm_id))].filter(id => dayStat(id, st.day).k === 'poslata');
+      return act(async () => { for (const id of ids) await rpc('set_day_status', { p_firm: id, p_day: st.day, p_step: 'accept', p_note: null }); }, 'Sve porudžbine za ovaj dan su prihvaćene.');
+    }
+    if (a === 'rate-del') return act(() => rpc('rate_meal', { p_day: t.dataset.day, p_stars: null, p_comment: null }).then(() => { rateCache.key = null; }), 'Ocena je obrisana.');
+    if (a === 'rr-refresh') { rrCache.key = null; return render(); }
+    if (a === 'problem-open') { st.open.problem = !st.open.problem; render(); const i = $('#problemForm input', P); if (i) i.focus(); return; }
     if (a === 'seen') { localStorage.setItem('kc-seen', String(Date.now())); return render(); }
     if (a === 'no-allergy') return act(() => rpc('set_allergens', { p_person: t.dataset.person, p_allergens: [], p_note: '' }).then(() => { me.allergy_done = true; }), 'Sačuvano.');
     if (a === 'alg-edit') { st.open['alg-' + t.dataset.person] = !st.open['alg-' + t.dataset.person]; return render(); }
@@ -749,6 +880,12 @@
         return enterWith(r);
       } catch (x) { return formErr(f, x.message); }
     }
+    if (f.classList.contains('rate-form')) {
+      const n = Number(fd.get('stars')) || null;
+      if (!n && !v('comment')) { say('Izaberite zvezdice ili napišite komentar.', true); return render(); }
+      return act(() => rpc('rate_meal', { p_day: f.dataset.day, p_stars: n, p_comment: v('comment') }).then(() => { rateCache.key = null; }), 'Hvala! Kuvar je dobio vašu ocenu.');
+    }
+    if (f.id === 'problemForm') return act(async () => { await rpc('set_day_status', { p_firm: null, p_day: st.day, p_step: 'problem', p_note: v('note') }); st.open.problem = false; }, 'Restoran je dobio vašu poruku.');
     if (f.classList.contains('alg-form')) {
       const pid = f.dataset.person;
       return act(async () => {
