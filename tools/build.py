@@ -12,7 +12,8 @@ from PIL import Image
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 LIVE = '--live' in sys.argv
 SITE = 'https://kod-cesme.vercel.app'      # promeniti kad se prebaci domen
-TEL, TEL_TXT = '+38163457966', '063 457 966'
+TEL, TEL_TXT, TEL_INT = '+38163457966', '063 457 966', '+381 63 457 966'
+ANALYTICS = True      # Vercel Web Analytics (brojanje poseta bez kolačića); uključeno u Vercel projektu 18. 12. 2026.
 MAIL = 'restorankodcesme@gmail.com'
 MAPS = 'https://maps.app.goo.gl/VH5N378zyH3riDam6'
 LAT, LNG = 43.8293121, 19.8031832
@@ -61,11 +62,14 @@ def ceka(text, cls='', tag='p'):
 
 
 
-def head(title, desc, path, ld=None, preload=''):
+def head(title, desc, path, ld=None, preload='', lang='sr-Latn', alt=''):
     url = SITE + path
+    if alt:
+        sr, en = (path, alt) if lang == 'sr-Latn' else (alt, path)
+        preload += f'<link rel="alternate" hreflang="sr" href="{SITE}{sr}">\n<link rel="alternate" hreflang="en" href="{SITE}{en}">\n'
     ldj = f'\n<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>' if ld else ''
     return f'''<!DOCTYPE html>
-<html lang="sr-Latn" class="{'' if LIVE else 'pregled'}">
+<html lang="{lang}" class="{'' if LIVE else 'pregled'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -76,7 +80,7 @@ def head(title, desc, path, ld=None, preload=''):
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
 <meta property="og:type" content="restaurant">
-<meta property="og:locale" content="sr_RS">
+<meta property="og:locale" content="{'en_US' if lang == 'en' else 'sr_RS'}">
 <meta property="og:image" content="{SITE}/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -87,7 +91,7 @@ def head(title, desc, path, ld=None, preload=''):
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
-{preload}<link rel="stylesheet" href="/styles.css">{ldj}
+{preload}<link rel="stylesheet" href="/styles.css">{ldj}{'<script defer src="/_vercel/insights/script.js"></script>' if ANALYTICS else ''}
 </head>
 '''
 
@@ -113,6 +117,7 @@ def header(cur):
     </nav>
   </div>
 </header>
+<p class="notice" id="notice" role="status" hidden></p>
 '''
 
 
@@ -122,7 +127,7 @@ FOOTER = f'''<footer class="foot-bar on-dark">
   <div class="wrap">
     <a class="brand" href="/"><img src="/img/logo-96.webp" width="40" height="40" alt="" loading="lazy"> Kod Česme</a>
     <p>Stari put 72A, Bela Zemlja, 31000 Užice · <a href="tel:{TEL}">{TEL_TXT}</a></p>
-    <nav aria-label="Donja navigacija"><a href="/jelovnik">Jelovnik</a><a href="/ketering">Ketering za firme</a><a href="/#rezervacija">Rezervacija</a><a href="/#kontakt">Kontakt</a><a href="/portal">Prijava za firme</a><a href="{INSTA}" target="_blank" rel="noopener">Instagram</a></nav>
+    <nav aria-label="Donja navigacija"><a href="/jelovnik">Jelovnik</a><a href="/ketering">Ketering za firme</a><a href="/#rezervacija">Rezervacija</a><a href="/#kontakt">Kontakt</a><a href="/portal">Prijava za firme</a><a href="/en" lang="en" hreflang="en">Menu in English</a><a href="/privatnost">Privatnost</a><a href="{INSTA}" target="_blank" rel="noopener">Instagram</a></nav>
     <p class="copy">© {datetime.date.today().year} Restoran Kod Česme</p>
   </div>
 </footer>
@@ -130,10 +135,10 @@ FOOTER = f'''<footer class="foot-bar on-dark">
 
 
 def callbar(second_href, second_txt):
-    return f'''<div class="callbar">
+    return f'''<nav class="callbar" aria-label="Brze radnje">
   <a class="btn btn-navy" href="tel:{TEL}">Pozovi {TEL_TXT}</a>
   <a class="btn btn-line" href="{second_href}">{second_txt}</a>
-</div>
+</nav>
 '''
 
 
@@ -213,7 +218,8 @@ def pocetna():
            ('g-pastrmka', 'Pastrmka sa blitvom i krompirom'), ('g-brusketi', 'Brusketi sa pečenom paprikom i pršutom'),
            ('g-spagete', 'Špagete bolonjeze'), ('g-hleb-predjela', 'Domaći hleb i topla predjela'),
            ('g-pita-jabuka', 'Pita od jabuka. Sladoled se topi, ali ne čeka dugo.'), ('g-domaci-kolac', 'Domaći kolač, tek izvađen iz rerne')]
-    gal_html = '\n        '.join(f'<figure class="reveal">{pic(n, c, "(max-width:860px) 46vw, 260px")}<figcaption>{c}</figcaption></figure>' for n, c in gal)
+    vec_gore = {'g-mesna-plata', 'g-cevapi-supa', 'g-brusketi', 'g-hleb-predjela'}   # ista jela su već u krugu na vrhu strane
+    gal_html = '\n        '.join(f'<figure class="reveal{" dup" if n in vec_gore else ""}">{pic(n, c, "(max-width:860px) 46vw, 260px")}<figcaption>{c}</figcaption></figure>' for n, c in gal)
     ld = {
         '@context': 'https://schema.org', '@type': 'Restaurant', 'name': 'Restoran Kod Česme', 'url': SITE + '/',
         'image': [SITE + '/og.jpg', SITE + '/img/k-mesna-plata-608.webp'], 'logo': SITE + '/icon-512.png',
@@ -344,14 +350,15 @@ def pocetna():
     <div class="wrap">
       <div class="dokaz-head">
         <div><h2>Šta kažu gosti</h2><p class="dokaz-sub">Recenzije sa našeg Google profila, doslovno, i sa sve slovima bez kvačica. Nismo ništa ispravljali, čak ni savet za cimet.</p></div>
-        <a class="ocena" href="{MAPS}" target="_blank" rel="noopener" aria-label="Ocena 4,9 od 5 na osnovu 97 recenzija na Google-u">
-          <b>4,9</b>
+        <a class="ocena" href="{MAPS}" target="_blank" rel="noopener">
+          <b><span class="sr">Ocena </span>4,9<span class="sr"> od 5,</span></b>
           <span><span class="zvezde" aria-hidden="true">★★★★★</span><small>97 recenzija na Google-u</small></span>
         </a>
       </div>
-      <div class="recenzije">
+      <div class="recenzije" id="recenzije">
         {recenzije()}
       </div>
+      <p class="rec-more"><button class="btn btn-line" type="button" id="recMore" aria-controls="recenzije">Još recenzija</button></p>
       <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Pogledajte sve recenzije</a><a class="btn btn-line" href="{RECENZIJA}" target="_blank" rel="noopener">Napišite i vi jednu</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
     </div>
   </section>
@@ -376,6 +383,7 @@ def pocetna():
           <label for="rVreme">Vreme<input id="rVreme" name="Vreme" required type="time" step="900"></label>
           <label for="rBroj">Broj osoba<input id="rBroj" name="Broj osoba" required type="number" min="1" max="200" inputmode="numeric" placeholder="4"></label>
         </div>
+        <p class="form-hint warn" id="rHint" role="status" hidden></p>
         <button class="btn btn-gold" type="submit">Pošaljite upit za rezervaciju</button>
         <p class="form-hint">Sto je vaš kad vam se javimo i potvrdimo.</p>
         <p class="form-msg" role="status" hidden></p>
@@ -411,7 +419,7 @@ def pocetna():
 
 # ---------------------------------------------------------------- JELOVNIK
 def jelovnik():
-    chips = ''.join(f'<a href="#{i}">{CAT_SHORT.get(i, t)}</a>' for i, t, _ in MENU)
+    chips = ''.join(f'<a href="#{i}"{" class=on" if k == 0 else ""}>{CAT_SHORT.get(i, t)}</a>' for k, (i, t, _) in enumerate(MENU))
     secs = '\n'.join(f'''      <div class="menu-sec" id="{i}"><h2>{t}</h2>{f'<p class="sec-note">{CAT_NOTE[i]}</p>' if i in CAT_NOTE else ''}
         <ul class="dishes">
           {(chr(10) + "          ").join(item(x) for x in items)}
@@ -423,7 +431,7 @@ def jelovnik():
                    **({'description': x[2]} if len(x) > 2 and x[2] else {})) for x in items]} for _, t, items in MENU]}
     return head('Jelovnik i cene | Restoran Kod Česme, Užice',
                 'Ceo jelovnik restorana Kod Česme sa cenama: doručak, supe i čorbe, glavna jela, paste, salate, dečiji jelovnik i dezerti.',
-                '/jelovnik', ld) + f'''<body class="public">
+                '/jelovnik', ld, alt='/en') + f'''<body class="public">
 <div id="site">
 {header('jelovnik')}
 <main id="sadrzaj">
@@ -431,6 +439,7 @@ def jelovnik():
     <div class="wrap">
       <h1>Jelovnik</h1>
       <p class="lead">Sve što kuvamo, na jednom mestu. Cene su u dinarima, a dileme su vaše.</p>
+      <p class="lang-link"><a href="/en" lang="en" hreflang="en">Menu in English</a></p>
     </div>
   </div>
   <nav class="cats" aria-label="Kategorije jelovnika"><div class="wrap"><div class="cats-row">{chips}</div></div></nav>
@@ -439,6 +448,7 @@ def jelovnik():
 {secs}
     </div>
     <div class="wrap menu-end">
+      <p><b>Alergije i intolerancije.</b> Recite nam pre poručivanja šta ne smete da jedete, pa ćemo vam reći šta koje jelo sadrži.</p>
       <p>Za rezervaciju pozovite <a href="tel:{TEL}"><b>{TEL_TXT}</b></a> ili <a href="/#rezervacija">ostavite upit</a>.</p>
     </div>
   </section>
@@ -490,12 +500,15 @@ def ketering():
           <tr><th>Ko poručuje</th><td>Administrator firme za sve, ili svaki zaposleni za sebe</td></tr>
           <tr><th>Dostava</th><td>Od Užica do Sušice, u terminu koji izaberete</td></tr>
           <tr><th>Plaćanje</th><td>Mesečna faktura na firmu, ili preplata unapred uz popust</td></tr>
+          <tr><th>Alergije i ishrana</th><td>Svako upiše svoje alergene, a portal ga upozori kad jelo nije za njega. Kuhinja to vidi uz porudžbinu.</td></tr>
+          <tr><th>Praćenje</th><td>U portalu vidite kad je porudžbina prihvaćena, u pripremi, na putu i dostavljena</td></tr>
         </table>
       </div>
       <div>
         <h2 class="h-sec">Meni ove nedelje</h2>
         {ceka('pravi nedeljni meni keteringa (jela po danima). Primer koji je ovde stajao je uklonjen.', 'blok', 'div')}
-        <p class="lead">Meni se menja svake nedelje, da ne biste u četvrtak jeli ponedeljak. Šaljemo ga uz ponudu. Pošaljite upit ispod ili pozovite <a href="tel:{TEL}">{TEL_TXT}</a>.</p>
+        <div class="kat-meni" id="katMeni" hidden></div>
+        <p class="lead" id="katLead">Meni se menja svake nedelje, da ne biste u četvrtak jeli ponedeljak. Šaljemo ga uz ponudu. Pošaljite upit ispod ili pozovite <a href="tel:{TEL}">{TEL_TXT}</a>.</p>
       </div>
     </div>
   </section>
@@ -532,9 +545,201 @@ def ketering():
 '''
 
 
+# ---------------------------------------------------------------- MENU IN ENGLISH (/en)
+# Prevod pravog jelovnika. Naziv na srpskom ostaje ispod, da gost može da pokaže prstom šta želi.
+EN_CAT = {'dorucak': 'Breakfast', 'supe': 'Soups', 'glavna': 'Main courses', 'paste': 'Pasta', 'salate': 'Salads',
+          'prilozi': 'Sides', 'deciji': 'Kids’ menu', 'dezerti': 'Desserts'}
+EN = {
+    'Komplet lepinja': ('Komplet lepinja', 'Užice-style baked bun with egg and kajmak (clotted cream)'),
+    'Omlet po izboru': ('Omelette of your choice', 'Cheese, ham, mushrooms'),
+    'Uštipci sa kajmakom i ajvarom': ('Uštipci (fried dough) with kajmak and ajvar', ''),
+    'Doručak „Kod Česme“': ('Kod Česme breakfast', '2 eggs, 2 sausages, white cheese, mustard, uštipci, tomato'),
+    'Punjene prženice': ('Stuffed French toast', 'Cheese, ham, sour cream'),
+    'Kačamak sa hrskavom slaninom i kajmakom': ('Kačamak (cornmeal porridge) with crispy bacon and kajmak', ''),
+    'Jaja na oko po izboru': ('Fried eggs', 'With ham or bacon'),
+    'Pileća supa': ('Chicken soup', ''), 'Juneća čorba': ('Thick beef soup', ''),
+    'Zapečeni prebranac sa domaćim kobasicama': ('Baked beans (prebranac) with homemade sausages', ''),
+    'Karađorđeva šnicla': ('Karađorđeva schnitzel', 'Rolled, breaded schnitzel filled with kajmak'),
+    'Zlatiborski rol': ('Zlatibor roll', 'Stuffed rolled pork with mashed potatoes in kajmak sauce'),
+    'Ćevapi na kajmaku': ('Ćevapi on kajmak', 'Grilled minced-meat rolls served on kajmak'),
+    'Domaći ražnjići': ('Homemade skewers', 'With tzatziki and seasoned potato wedges'),
+    'Svinjski vrat na grilu': ('Grilled pork neck', 'With coleslaw and fries'),
+    'Gurmanski uštipci': ('Gourmet meat patties', 'Juicy homemade minced-meat patties stuffed with cheese and bacon'),
+    'Pileći medaljoni': ('Chicken medallions', 'In prosciutto and mushroom sauce'),
+    'Hrskava piletina': ('Crispy chicken', 'With fries and tartar sauce'),
+    'Česmin roštilj za dvoje': ('Česma grill platter for two', 'Homemade sausages, pork loin steaks, ćevapi, gourmet patties, chicken fillet, fries, tartar sauce'),
+    'File pastrmke na žaru': ('Grilled trout fillet', 'With Dalmatian-style chard and potatoes'),
+    'Bolonjeze': ('Bolognese', ''), 'Karbonara': ('Carbonara', ''),
+    'Pene sa piletinom': ('Penne with chicken', 'In a sauce of prosciutto, zucchini, onion and mushrooms'),
+    'Pene sa povrćem u crvenom sosu': ('Penne with vegetables in red sauce', ''),
+    'Cezar': ('Caesar salad', 'Chicken fillet, iceberg lettuce, crispy bacon, cherry tomatoes, croutons, parmesan, Caesar dressing'),
+    'Šopska': ('Šopska salad', ''), 'Srpska': ('Srpska salad', ''), 'Kupus': ('Cabbage salad', ''), 'Vitaminska': ('Vitamin salad', ''),
+    'Miks zelenih salata': ('Mixed green salad', ''), 'Grčka': ('Greek salad', ''),
+    'Pomfrit': ('Fries', ''), 'Domaći krompir': ('Homestyle potatoes', ''), 'Grilovano povrće': ('Grilled vegetables', ''), 'Prebranac': ('Prebranac (baked beans)', ''),
+    'Pileći štapići u susamu': ('Sesame chicken sticks', 'With fries and tartar sauce or ketchup'),
+    'Mini ćevapi': ('Mini ćevapi', 'With fries and ketchup'), 'Pasta po izboru': ('Pasta of your choice', ''), 'Mini burger': ('Mini burger', ''),
+    'Fini kolač sa jabukama': ('Warm apple cake', 'With a scoop of vanilla ice cream'),
+    'Domaći čizkejk': ('Homemade cheesecake', 'Baked, with forest fruit topping'),
+    'Tiramisu': ('Tiramisu', ''), 'Čoko mus sa bobicama': ('Chocolate mousse with berries', ''),
+}
+
+
+def en_item(t):
+    n, p = t[0], t[1]
+    en, d = EN[n]
+    tag = {'rec': ' <span class="tag rec">House favourite</span>', 'posno': ' <span class="tag">No meat, dairy or eggs</span>'}.get(t[3] if len(t) > 3 else '', '')
+    sr = f'<span class="sr-name" lang="sr-Latn">{n}</span>' if en != n else ''
+    price = f'{p:,}'.replace(',', '.')
+    return f'<li><span class="n">{en}{tag}</span><span class="d">{sr}{" · " if sr and d else ""}{d}</span><span class="p">{price}</span></li>'
+
+
+def menu_en():
+    chips = ''.join(f'<a href="#{i}"{" class=on" if k == 0 else ""}>{EN_CAT[i]}</a>' for k, (i, t, _) in enumerate(MENU))
+    secs = '\n'.join(f'''      <div class="menu-sec" id="{i}"><h2>{EN_CAT[i]}</h2>
+        <ul class="dishes">
+          {(chr(10) + "          ").join(en_item(x) for x in items)}
+        </ul>
+      </div>''' for i, t, items in MENU)
+    return head('Menu and prices | Restaurant Kod Česme, Užice, Serbia',
+                'Full menu of restaurant Kod Česme near Užice, Serbia, in English, with prices in Serbian dinars: breakfast, soups, main courses, pasta, salads, kids’ menu and desserts.',
+                '/en', lang='en', alt='/jelovnik') + f'''<body class="public">
+<div id="site">
+<a class="skip" href="#sadrzaj">Skip to content</a>
+<header class="top on-dark">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/logo-96.webp" width="40" height="40" alt=""> Kod Česme</a>
+    <nav class="nav nav-en" aria-label="Main">
+      <a href="/jelovnik" lang="sr-Latn" hreflang="sr">Srpski</a>
+      <a href="{MAPS}" target="_blank" rel="noopener">Map</a>
+      <a class="btn btn-gold btn-sm" href="tel:{TEL}">Call us</a>
+    </nav>
+  </div>
+</header>
+<p class="notice" id="notice" role="status" hidden></p>
+<main id="sadrzaj">
+  <div class="page-hero on-dark">
+    <div class="wrap">
+      <h1>Menu</h1>
+      <p class="lead">Home-style Serbian cooking at Bela Zemlja, on the road between Užice and Zlatibor. Prices are in Serbian dinars (RSD).</p>
+      <p class="lang-link">Mon–Thu 08–21 · Fri 08–22 · Sat 09–22 · closed on Sundays · Stari put 72A, Bela Zemlja, Užice</p>
+    </div>
+  </div>
+  <nav class="cats" aria-label="Menu sections"><div class="wrap"><div class="cats-row">{chips}</div></div></nav>
+  <section class="tight">
+    <div class="wrap menu-cols">
+{secs}
+    </div>
+    <div class="wrap menu-end">
+      <p><b>Allergies and intolerances.</b> Please tell us before you order what you cannot eat, and we will tell you what each dish contains.</p>
+      <p>To book a table, call <a href="tel:{TEL}"><b>{TEL_INT}</b></a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="foot-bar on-dark">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/logo-96.webp" width="40" height="40" alt="" loading="lazy"> Kod Česme</a>
+    <p>Stari put 72A, Bela Zemlja, 31000 Užice, Serbia · <a href="tel:{TEL}">{TEL_INT}</a></p>
+    <nav aria-label="Footer"><a href="/jelovnik" lang="sr-Latn" hreflang="sr">Jelovnik na srpskom</a><a href="{MAPS}" target="_blank" rel="noopener">Google Maps</a><a href="{INSTA}" target="_blank" rel="noopener">Instagram</a></nav>
+    <p class="copy">© {datetime.date.today().year} Restoran Kod Česme</p>
+  </div>
+</footer>
+<nav class="callbar" aria-label="Quick actions">
+  <a class="btn btn-navy" href="tel:{TEL}">Call {TEL_INT}</a>
+  <a class="btn btn-line" href="{MAPS}" target="_blank" rel="noopener">Map</a>
+</nav>
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>
+'''
+
+
+# ---------------------------------------------------------------- PRIVATNOST
+def privatnost():
+    return head('Privatnost | Restoran Kod Česme', 'Koje podatke prikupljaju sajt i portal za firme restorana Kod Česme, čemu služe i kako da ih izmenite ili obrišete.',
+                '/privatnost') + f'''<body class="public">
+<div id="site">
+{header('')}
+<main id="sadrzaj">
+  <div class="page-hero on-dark">
+    <div class="wrap">
+      <h1>Privatnost</h1>
+      <p class="lead">Koje podatke prikupljamo, čemu služe i kako da ih izmenite ili obrišete.</p>
+    </div>
+  </div>
+  <section class="tight">
+    <div class="wrap prose">
+      {ceka('pun naziv firme, PIB i matični broj rukovaoca podacima. I neka pravnik pročita ovaj tekst pre nego što se na njega pozovete.')}
+      <h2>Ko čuva podatke</h2>
+      <p>Restoran Kod Česme, Stari put 72A, Bela Zemlja, 31000 Užice. Za sve u vezi sa podacima pišite na <a href="mailto:{MAIL}">{MAIL}</a> ili pozovite <a href="tel:{TEL}">{TEL_TXT}</a>.</p>
+      <h2>Sajt</h2>
+      <ul>
+        <li>Sajt ne postavlja kolačiće i ne prati vas po drugim sajtovima.{' Posete brojimo zbirno, bez kolačića i bez podataka po kojima biste mogli da budete prepoznati (Vercel Web Analytics).' if ANALYTICS else ''}</li>
+        <li>Forme za rezervaciju i ponudu otvaraju vaš program za mejl. Ono što upišete stiže nam kao obična poruka i koristimo je samo da vam odgovorimo.</li>
+        <li>Mapu na početnoj strani prikazuje Google. Kad se mapa učita, Google može da postavi svoje kolačiće, po svojim pravilima.</li>
+      </ul>
+      <h2>Portal za firme</h2>
+      <p>Portal koriste zaposleni u firmama koje kod nas poručuju ručak. U njemu čuvamo:</p>
+      <ul>
+        <li><b>Ime, prezime i broj mobilnog telefona</b>, da biste mogli da se prijavite i da kuhinja zna čiji je obrok.</li>
+        <li><b>PIN</b>, i to samo u obliku iz kog ne može da se pročita.</li>
+        <li><b>Alergije, intolerancije i način ishrane</b>, ako ih sami upišete. To su podaci o zdravlju, pa ih čuvamo samo uz vaš pristanak, koji dajete kad ih sačuvate. Služe isključivo tome da obrok bude spremljen kako treba.</li>
+        <li><b>Porudžbine</b>: šta ste i za koji dan izabrali, napomenu za kuhinju i ko je i kada porudžbinu menjao.</li>
+        <li><b>Ocene i komentare</b> obroka, ako ih ostavite.</li>
+      </ul>
+      <h3>Ko šta vidi</h3>
+      <ul>
+        <li>Kuhinja restorana vidi porudžbine, napomene i alergene.</li>
+        <li>Administrator vaše firme vidi porudžbine i alergene zaposlenih u svojoj firmi, jer može da poručuje umesto njih.</li>
+        <li>Ocene i komentare vidi samo restoran.</li>
+        <li>Druge firme ne vide ništa o vama.</li>
+      </ul>
+      <h3>Prijava na uređaju</h3>
+      <p>Kad se prijavite, portal na vašem uređaju čuva ključ koji vas drži prijavljenim. Briše se kad se odjavite ili kad dobijete novi lični link. Portal ne koristi kolačiće.</p>
+      <h3>Gde su podaci</h3>
+      <p>Podaci portala su u bazi kod pružaoca usluge Supabase, a sajt i portal isporučuje Vercel. Podatke ne prodajemo i ne dajemo nikome za reklame.</p>
+      <h3>Koliko dugo</h3>
+      <p>Dok vaša firma poručuje kod nas. Kad vam administrator firme ili restoran ugasi nalog, više ne možete da se prijavite. Na vaš zahtev restoran briše ime, telefon, alergene i napomene; obroci koji su već isporučeni ostaju u obračunu firme, bez vašeg imena.</p>
+      <h2>Vaša prava</h2>
+      <p>Možete da tražite uvid u svoje podatke, ispravku ili brisanje, i da povučete pristanak za podatke o alergijama (tako što ih obrišete u delu „Moji podaci“ ili nam se javite). Ako smatrate da podatke ne čuvamo kako treba, možete se obratiti Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti.</p>
+      <p class="note">Poslednja izmena: {datetime.date.today().day}. {['januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'][datetime.date.today().month - 1]} {datetime.date.today().year}.</p>
+    </div>
+  </section>
+</main>
+{FOOTER}{callbar('/#kontakt', 'Kontakt')}</div>
+<script src="/app.js" defer></script>
+</body>
+</html>
+'''
+
+
+# ---------------------------------------------------------------- 404
+def nema_strane():
+    return head('Stranica nije pronađena | Restoran Kod Česme', 'Ova stranica ne postoji.', '/404').replace(
+        '<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"') + f'''<body class="public">
+<div id="site">
+{header('')}
+<main id="sadrzaj">
+  <div class="page-hero on-dark nema">
+    <div class="wrap">
+      <h1>Stranica nije pronađena</h1>
+      <p class="lead">Adresa je pogrešno ukucana ili je stranica premeštena.</p>
+      <div class="cta"><a class="btn btn-gold" href="/">Početna</a><a class="btn btn-ghost" href="/jelovnik">Jelovnik</a><a class="btn btn-ghost" href="/ketering">Ketering za firme</a><a class="btn btn-ghost" href="/portal">Prijava za firme</a></div>
+      <p class="lang-link">Telefon: <a href="tel:{TEL}">{TEL_TXT}</a></p>
+    </div>
+  </div>
+</main>
+{FOOTER}</div>
+<script src="/app.js" defer></script>
+</body>
+</html>
+'''
+
+
 def portal():
     return head('Portal za firme · Kod Česme', 'Prijava za firme koje poručuju ručak iz restorana Kod Česme.', '/portal').replace(
-        '<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"') + f'''<body class="portal-page">
+        '<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace(
+        '<script defer src="/_vercel/insights/script.js"></script>', '') + f'''<body class="portal-page">
 <div id="portal" class="portal"></div>
 <noscript><p style="padding:40px 24px">Portal radi samo sa uključenim JavaScript-om. Porudžbine primamo i telefonom: <a href="tel:{TEL}">{TEL_TXT}</a>.</p></noscript>
 <script src="/vendor/supabase.js" defer></script>
@@ -556,9 +761,12 @@ if __name__ == '__main__':
     write('jelovnik/index.html', jelovnik())
     write('ketering/index.html', ketering())
     write('portal/index.html', portal())
+    write('en/index.html', menu_en())
+    write('privatnost/index.html', privatnost())
+    write('404.html', nema_strane())
     today = datetime.date.today().isoformat()
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-          ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n' for u in ['/', '/jelovnik', '/ketering']) + '</urlset>\n')
+          ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n' for u in ['/', '/jelovnik', '/ketering', '/en', '/privatnost']) + '</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
     write('site.webmanifest', json.dumps({'name': 'Restoran Kod Česme', 'short_name': 'Kod Česme', 'start_url': '/', 'display': 'browser',
                                           'background_color': '#0b2620', 'theme_color': '#0b2620',

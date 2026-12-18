@@ -21,7 +21,7 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api/((?!javno).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -44,5 +44,19 @@
   ],
   "regions": [
     "fra1"
+  ],
+  "rewrites": [
+    {
+      "source": "/db/(.*)",
+      "destination": "/404.html"
+    },
+    {
+      "source": "/package.json",
+      "destination": "/404.html"
+    },
+    {
+      "source": "/package-lock.json",
+      "destination": "/404.html"
+    }
   ]
 }

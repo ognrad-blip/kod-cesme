@@ -130,8 +130,46 @@
     }), { rootMargin: '-25% 0px -65% 0px' });
     $$('.menu-sec').forEach(s => io.observe(s));
   })();
+  /* Obaveštenje u traci i meni keteringa stižu iz portala (restoran ih menja u delu Podešavanja). Ako ne stignu, sajt ostaje kakav jeste. */
+  (function fromPortal() {
+    const bar = $('#notice'), box = $('#katMeni');
+    if ((!bar && !box) || !window.fetch) return;
+    fetch('/api/javno').then(r => r.ok ? r.json() : null).then(j => {
+      if (!j) return;
+      if (bar && j.notice) { bar.textContent = j.notice; bar.hidden = false; }
+      if (box && j.menu && j.menu.length) {
+        box.innerHTML = j.menu.map(m => `<h3>${longDate(fromIso(m.day))}</h3><ul class="dishes">${m.dishes.map(x => `<li><span class="n">${esc(x.name)}${(x.tags || []).includes('posno') ? ' <span class="tag">Posno</span>' : ''}</span>${x.description ? `<span class="d">${esc(x.description)}</span>` : ''}</li>`).join('')}</ul>`).join('');
+        box.hidden = false;
+        const lead = $('#katLead');
+        if (lead) lead.innerHTML = 'Meni se menja svake nedelje, da ne biste u četvrtak jeli ponedeljak. Cenu po obroku šaljemo uz ponudu: pošaljite upit ispod ili pozovite <a href="tel:+38163457966">063 457 966</a>.';
+      }
+    }).catch(() => { });
+  })();
+  (function moreReviews() {
+    const btn = $('#recMore'), box = $('#recenzije'); if (!btn || !box) return;
+    btn.addEventListener('click', () => { box.classList.add('all'); btn.parentNode.hidden = true; const f = $$('.rec', box)[3]; if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); } });
+  })();
   (function forms() {
     const d = $('#rDatum'); if (d) d.min = iso(now);
+    /* Rezervacija: odmah kaže ako je izabran dan ili sat kad restoran ne radi */
+    const tm = $('#rVreme'), hint = $('#rHint');
+    if (d && tm && hint) {
+      const HRS = { 0: null, 1: [8, 21], 2: [8, 21], 3: [8, 21], 4: [8, 21], 5: [8, 22], 6: [9, 22] };
+      const check = () => {
+        let msg = '';
+        d.setCustomValidity(''); tm.setCustomValidity('');
+        if (d.value) {
+          const h = HRS[fromIso(d.value).getDay()];
+          if (!h) { msg = 'Nedeljom ne radimo. Izaberite drugi dan.'; d.setCustomValidity(msg); }
+          else if (tm.value) {
+            const t = Number(tm.value.slice(0, 2)) + Number(tm.value.slice(3, 5)) / 60;
+            if (t < h[0] || t >= h[1]) { msg = 'Tog dana radimo od ' + String(h[0]).padStart(2, '0') + ' do ' + h[1] + ' h. Izaberite vreme u tom rasponu.'; tm.setCustomValidity(msg); }
+          }
+        }
+        hint.textContent = msg; hint.hidden = !msg;
+      };
+      d.addEventListener('change', check); tm.addEventListener('change', check);
+    }
     $$('form[data-subject]').forEach(f => {
       const msg = $('.form-msg', f), btn = $('button[type=submit]', f);
       const say = (text, kind) => { msg.hidden = false; msg.textContent = text; msg.className = 'form-msg ' + kind; };
