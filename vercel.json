@@ -40,23 +40,24 @@
       "source": "/prijava",
       "destination": "/portal",
       "permanent": false
+    },
+    {
+      "source": "/db/:path*",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
+      "source": "/package.json",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
+      "source": "/package-lock.json",
+      "destination": "/404",
+      "permanent": false
     }
   ],
   "regions": [
     "fra1"
-  ],
-  "rewrites": [
-    {
-      "source": "/db/(.*)",
-      "destination": "/404.html"
-    },
-    {
-      "source": "/package.json",
-      "destination": "/404.html"
-    },
-    {
-      "source": "/package-lock.json",
-      "destination": "/404.html"
-    }
   ]
 }
