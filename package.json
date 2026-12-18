@@ -1,0 +1,10 @@
+{
+  "name": "kod-cesme",
+  "private": true,
+  "description": "Sajt restorana Kod Česme i portal za porudžbine firmi",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "pg": "^8.13.0"
+  }
+}

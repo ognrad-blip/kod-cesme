@@ -108,7 +108,7 @@ def header(cur):
       {a('/jelovnik', 'jelovnik', 'Jelovnik')}
       {a('/ketering', 'ketering', 'Ketering za firme')}
       <a href="/#kontakt">Kontakt</a>
-      <a href="/#portal">Prijava za firme</a>
+      <a href="/portal">Prijava za firme</a>
       <a class="btn btn-gold btn-sm" href="/#rezervacija">Rezervišite</a>
     </nav>
   </div>
@@ -122,7 +122,7 @@ FOOTER = f'''<footer class="foot-bar on-dark">
   <div class="wrap">
     <a class="brand" href="/"><img src="/img/logo-96.webp" width="40" height="40" alt="" loading="lazy"> Kod Česme</a>
     <p>Stari put 72A, Bela Zemlja, 31000 Užice · <a href="tel:{TEL}">{TEL_TXT}</a></p>
-    <nav aria-label="Donja navigacija"><a href="/jelovnik">Jelovnik</a><a href="/ketering">Ketering za firme</a><a href="/#rezervacija">Rezervacija</a><a href="/#kontakt">Kontakt</a><a href="/#portal">Prijava za firme</a><a href="{INSTA}" target="_blank" rel="noopener">Instagram</a></nav>
+    <nav aria-label="Donja navigacija"><a href="/jelovnik">Jelovnik</a><a href="/ketering">Ketering za firme</a><a href="/#rezervacija">Rezervacija</a><a href="/#kontakt">Kontakt</a><a href="/portal">Prijava za firme</a><a href="{INSTA}" target="_blank" rel="noopener">Instagram</a></nav>
     <p class="copy">© {datetime.date.today().year} Restoran Kod Česme</p>
   </div>
 </footer>
@@ -294,7 +294,7 @@ def pocetna():
     <div class="wrap split">
       <div>
         <h2>Topao ručak za vašu firmu. Bez telefoniranja i bez pitanja „ko je šta naručio“.</h2>
-        <p class="lead">Svaka firma dobija svoj nalog. Birate jela do sedam dana unapred, predomišljate se do 24 sata pre isporuke, a mi dovozimo u termin koji vam odgovara. Topao, naravno.</p>
+        <p class="lead">Svaka firma dobija svoj nalog. Birate jela do sedam dana unapred, predomišljate se do 10 sati dan pre isporuke, a mi dovozimo u termin koji vam odgovara. Topao, naravno.</p>
         <div class="cta"><a class="btn btn-gold" href="/ketering">Kako radi ketering</a></div>
       </div>
       {pic('k-gulas', 'Gulaš u zemljanoj posudi', '(max-width:860px) 260px, 380px', 'ring')}
@@ -403,7 +403,6 @@ def pocetna():
 </main>
 {FOOTER}{callbar('/jelovnik', 'Jelovnik')}</div>
 
-<div id="portal" class="portal" hidden></div>
 <script src="/app.js" defer></script>
 </body>
 </html>
@@ -465,7 +464,7 @@ def ketering():
         <h1>Ketering za firme</h1>
         <p class="lead">Pravi kuvani ručak, topao, u vašoj firmi. Bez sendviča sa pumpe i bez dogovaranja preko pet telefona. Poručujete preko svog naloga, kad vama odgovara.</p>
         {ceka('cena „od X RSD po obroku“', 'on-dark-ceka')}
-        <div class="cta"><a class="btn btn-gold" href="#upit">Zatražite ponudu</a><a class="btn btn-ghost" href="/#portal">Prijava za firme</a></div>
+        <div class="cta"><a class="btn btn-gold" href="#upit">Zatražite ponudu</a><a class="btn btn-ghost" href="/portal">Prijava za firme</a></div>
       </div>
       {pic('k-gulas', 'Gulaš u zemljanoj posudi', '(max-width:860px) 240px, 360px', 'ring', lazy=False)}
     </div>
@@ -476,7 +475,7 @@ def ketering():
       <ol class="steps">
         <li><b>Otvaramo vam nalog</b><span>Dogovorimo cenu i termin dostave, a vi dobijate pristup portalu za svoju firmu.</span></li>
         <li><b>Birate do 7 dana unapred</b><span>Jedna osoba poručuje za sve, ili svako bira svoje. Vaša firma, vaša pravila.</span></li>
-        <li><b>Menjate do 24 h ranije</b><span>Porudžbina se zaključava dan pre isporuke u 12:00. Do tada se slobodno predomišljajte.</span></li>
+        <li><b>Menjate do 10 h dan ranije</b><span>Jelo se zaključava dan pre isporuke u 10:00, a termin dostave u 22:00. Do tada se slobodno predomišljajte.</span></li>
         <li><b>Stiže toplo, račun mesečno</b><span>Dovozimo u dogovoreni termin. Na kraju meseca stiže jedna faktura sa spiskom obroka, umesto gomile računa po fiokama.</span></li>
       </ol>
     </div>
@@ -486,11 +485,11 @@ def ketering():
       <div>
         <h2 class="h-sec">Pravila ukratko</h2>
         <table class="rules">
-          <tr><th>Poručivanje</th><td>Od 7 dana do najkasnije 24 sata pre isporuke</td></tr>
+          <tr><th>Poručivanje</th><td>Do 7 dana unapred, najkasnije do 10:00 dan pre isporuke</td></tr>
           <tr><th>Izmene i otkazivanje</th><td>Besplatno do zaključavanja dana</td></tr>
           <tr><th>Ko poručuje</th><td>Administrator firme za sve, ili svaki zaposleni za sebe</td></tr>
           <tr><th>Dostava</th><td>Od Užica do Sušice, u terminu koji izaberete</td></tr>
-          <tr><th>Plaćanje</th><td>Mesečna faktura na firmu</td></tr>
+          <tr><th>Plaćanje</th><td>Mesečna faktura na firmu, ili preplata unapred uz popust</td></tr>
         </table>
       </div>
       <div>
@@ -533,6 +532,18 @@ def ketering():
 '''
 
 
+def portal():
+    return head('Portal za firme · Kod Česme', 'Prijava za firme koje poručuju ručak iz restorana Kod Česme.', '/portal').replace(
+        '<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"') + f'''<body class="portal-page">
+<div id="portal" class="portal"></div>
+<noscript><p style="padding:40px 24px">Portal radi samo sa uključenim JavaScript-om. Porudžbine primamo i telefonom: <a href="tel:{TEL}">{TEL_TXT}</a>.</p></noscript>
+<script src="/vendor/supabase.js" defer></script>
+<script src="/portal.js" defer></script>
+</body>
+</html>
+'''
+
+
 def write(path, text):
     p = os.path.join(ROOT, path)
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -544,6 +555,7 @@ if __name__ == '__main__':
     write('index.html', pocetna())
     write('jelovnik/index.html', jelovnik())
     write('ketering/index.html', ketering())
+    write('portal/index.html', portal())
     today = datetime.date.today().isoformat()
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
           ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n' for u in ['/', '/jelovnik', '/ketering']) + '</urlset>\n')
