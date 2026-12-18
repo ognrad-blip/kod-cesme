@@ -180,7 +180,7 @@
 .portal-page .st-problem{background:#7a2a18;color:#ffe2d8}
 .portal-page .st.zero{background:transparent;color:var(--muted);border:1px solid var(--line2)}
 .portal-page .steps li{color:var(--muted)}
-.portal-page .steps li::before{background:var(--box);border-color:var(--line2);color:var(--muted);font-family:var(--body)}
+.portal-page .steps li::before{text-align:center;background:var(--box);border-color:var(--line2);color:var(--muted);font-family:var(--body)}
 .portal-page .steps li::after{background:var(--line2)}
 .portal-page .steps li.done,.portal-page .steps li.now{color:var(--ink)}
 .portal-page .steps li.done::before{background:#1f5a3f;border-color:#1f5a3f;color:#fff}
