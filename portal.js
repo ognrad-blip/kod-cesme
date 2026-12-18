@@ -553,7 +553,7 @@
       .map(x => Object.assign(x, { c: clash(x.p, dishById(x.o.dish_id)) })).sort((a, b) => (b.c.hard.length - a.c.hard.length) || (b.c.soft.length - a.c.soft.length));
     const nClash = special.filter(x => x.c.hard.length).length;
     const unset = m.filter(x => !x.allergens_set).length;
-    return `<div class="p-head"><div><h1>Kuhinja</h1><p>Sve porudžbine stižu ovde čim ih firma upiše. Stranica se sama osvežava.</p></div>
+    return `<div class="p-head"><div><h1>Kuhinja</h1><p>Sve porudžbine stižu ovde čim ih firma upiše, a u „Praćenju porudžbina“ pomerate svaku firmu korak po korak do dostave. Stranica se sama osvežava.</p></div>
       <div class="controls"><button class="btn btn-line btn-sm" data-act="refresh">Osveži</button><button class="btn btn-line btn-sm" data-act="print">Štampaj</button></div></div>
     ${strip}
     <div class="panel kitchen">
