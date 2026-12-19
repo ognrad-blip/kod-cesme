@@ -1,0 +1,212 @@
+/* Kod Česme · portal za firme, izgled C „Večernja elegancija“ (Oggy izabrao 18.12.2026).
+   Tamno zelena podloga, zlatni akcenti, Fraunces za naslove, Inter za tekst, polja i dugmad.
+   Učitava se samo na /portal, posle styles.css. Sve je u @media screen: štampa (nalepnice, spiskovi) ostaje svetla. */
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/fraunces-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/fraunces-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:500 700;font-display:swap;src:url(/fonts/fraunces-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:500 700;font-display:swap;src:url(/fonts/fraunces-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Fraunces';font-style:italic;font-weight:400 700;font-display:swap;src:url(/fonts/fraunces-latin-400-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fraunces';font-style:italic;font-weight:400 700;font-display:swap;src:url(/fonts/fraunces-latin-ext-400-italic.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/inter-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700 800;font-display:swap;src:url(/fonts/inter-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700 800;font-display:swap;src:url(/fonts/inter-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+
+@media screen{
+.portal-page{
+  color-scheme:dark;
+  --bg:#0a1f1a; --stone:#0a1f1a; --paper:#11302a; --box:#0d2722; --hi:#183b33;
+  --ink:#f3ead8; --muted:#aab6a7; --line:#24483e; --line2:#3a6153;
+  --gold:#d6b36a; --gold-2:#e4c584; --gold-ink:#0a1f1a; --brass:#d6b36a; --brass-deep:#e6c98a;
+  --ok:#8fd1a6; --warn:#ff9f85; --warn-bg:#3a1d16; --ok-bg:#173b2c;
+  --display:"Fraunces",Georgia,serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+  background:var(--bg); color:var(--ink); font-size:16px; line-height:1.55;
+}
+.portal-page ::selection{background:var(--gold);color:var(--gold-ink)}
+.portal-page :focus-visible{outline-color:var(--gold)}
+.portal-page .portal{background:var(--bg)}
+.portal-page h1,.portal-page h2,.portal-page h3{font-weight:500;letter-spacing:-.015em}
+.portal-page h1 em,.portal-page h2 em{font-style:italic;color:var(--gold-2);font-weight:400}
+
+/* gornja traka */
+.portal-page .p-top{background:rgba(10,31,26,.92);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.portal-page .p-top .brand{font-family:var(--display);font-weight:500;letter-spacing:.01em;text-transform:none;font-size:1.3rem;color:var(--ink)}
+.portal-page .p-sub{font-family:var(--body);font-size:.74rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);opacity:1}
+.portal-page .p-top .who{color:var(--muted);font-size:.86rem}
+.portal-page .p-tabs{gap:6px;padding-bottom:12px}
+.portal-page .p-tabs button{font:600 .9rem var(--body);color:var(--muted);border:0;border-radius:6px;padding:8px 14px}
+.portal-page .p-tabs button:hover{color:var(--ink);background:var(--hi)}
+.portal-page .p-tabs button[aria-current="page"]{background:var(--gold);color:var(--gold-ink)}
+.portal-page .p-flash{background:var(--ok-bg);color:var(--ok);font-size:.92rem}
+.portal-page .p-flash.err{background:var(--warn-bg);color:var(--warn)}
+.portal-page .demo-strip{background:var(--hi);color:var(--gold-2)}
+
+/* dugmad */
+.portal-page .btn{font:600 .95rem/1 var(--body);letter-spacing:0;border-radius:6px;padding:14px 20px}
+.portal-page .btn-sm{padding:9px 14px;font-size:.86rem}
+.portal-page .btn-navy,.portal-page .btn-gold{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.portal-page .btn-navy:hover,.portal-page .btn-gold:hover{background:var(--gold-2);border-color:var(--gold-2)}
+.portal-page .btn-line{border-color:var(--line2);color:var(--ink);background:transparent}
+.portal-page .btn-line:hover{background:var(--hi);color:var(--ink);border-color:var(--gold)}
+.portal-page .btn-ghost{border-color:var(--line2);color:var(--ink)}
+.portal-page .btn-ghost:hover{border-color:var(--gold)}
+.portal-page .btn.plain{color:var(--ink)}
+.portal-page .linkbtn{color:var(--warn);font:600 .85rem var(--body)}
+.portal-page .linkbtn.plain{color:var(--gold-2)}
+.portal-page a{color:var(--gold-2)}
+.portal-page a.btn-navy,.portal-page a.btn-gold{color:var(--gold-ink)}
+
+/* polja */
+.portal-page input,.portal-page select,.portal-page textarea,.portal-page .rate-form textarea{background:var(--box);border:1px solid var(--line2);color:var(--ink);border-radius:6px;font-family:var(--body)}
+.portal-page input:focus,.portal-page select:focus,.portal-page textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+.portal-page input::placeholder,.portal-page textarea::placeholder{color:#7f9286}
+.portal-page input[type=checkbox],.portal-page input[type=radio],.portal-page .choice input,.portal-page fieldset.alg input,.portal-page .p-form .check input{accent-color:var(--gold)}
+.portal-page input.pin{font-family:var(--body);letter-spacing:.45em}
+.portal-page .p-form label{font-weight:600;font-size:.86rem;color:var(--ink)}
+.portal-page fieldset.alg{border-color:var(--line2)}
+.portal-page fieldset.alg label{font-weight:500;font-size:.95rem}
+.portal-page .linkbox{background:var(--box)}
+.portal-page .warnmsg{color:var(--warn)}
+
+/* osnovni tekst */
+.portal-page .lead{color:var(--muted);font-size:1.05rem}
+.portal-page .note,.portal-page .sub,.portal-page .p-head p{color:var(--muted)}
+.portal-page .p-main{padding:36px 0 90px}
+.portal-page .p-head h1{font-size:clamp(1.9rem,3.4vw,2.7rem)}
+
+/* prijava: velika fotografija iza, forma levo */
+.portal-page .portal:has(.login){min-height:100vh;background:
+  linear-gradient(90deg,rgba(10,31,26,.97) 0%,rgba(10,31,26,.9) 42%,rgba(10,31,26,.35) 78%,rgba(10,31,26,.2) 100%),
+  url(/img/zdravica-1600.webp) center/cover no-repeat var(--bg)}
+.portal-page .portal:has(.login) .p-top{background:transparent;border-bottom-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;position:relative}
+.portal-page .login{max-width:var(--wrap);margin:0 auto;padding:72px 24px 110px}
+.portal-page .login>*{max-width:480px}
+.portal-page .login h1{font-size:clamp(2.4rem,5vw,3.6rem);font-weight:400}
+.portal-page .login .p-form{margin-top:30px}
+.portal-page .login .btn-navy{width:100%;padding:16px}
+@media (max-width:760px){
+  .portal-page .portal:has(.login){background:
+    linear-gradient(180deg,rgba(10,31,26,.45) 0,rgba(10,31,26,.85) 170px,var(--bg) 250px),
+    url(/img/zdravica-800.webp) top center/100% auto no-repeat var(--bg)}
+  .portal-page .login{padding:120px 22px 80px}
+}
+
+/* paneli i kartice */
+.portal-page .panel,.portal-page .role{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.portal-page .role:hover{border-color:var(--gold)}
+.portal-page .role b{font-family:var(--display);font-weight:500}
+.portal-page .role em{color:var(--gold)}
+.portal-page .panel-head h2{font-size:1.65rem}
+.portal-page .rows,.portal-page .rows li{border-color:var(--line)}
+.portal-page .rows .n,.portal-page .choice .n,.portal-page .rate-dish{font-family:var(--display);font-weight:500}
+.portal-page .rows .d,.portal-page .choice .d{color:var(--muted)}
+
+/* dani */
+.portal-page .day{background:transparent;border:1px solid var(--line2);border-radius:var(--r)}
+.portal-page .day:hover{border-color:var(--gold)}
+.portal-page .day .dn{letter-spacing:.14em}
+.portal-page .day .dd{font-family:var(--display);font-weight:500}
+.portal-page .day[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.portal-page .day[aria-pressed="true"] .dn,.portal-page .day[aria-pressed="true"] .dd,.portal-page .day[aria-pressed="true"] .ds{color:var(--gold-ink);opacity:1}
+.portal-page .day[aria-pressed="true"] .dot{background:var(--gold-ink)}
+.portal-page .day[aria-pressed="true"] .dot.none{background:transparent}
+.portal-page .dot{background:var(--ok)}
+.portal-page .dot.lock{background:#7f8f84}
+
+/* oznake */
+.portal-page .seg{background:var(--box);border:1px solid var(--line)}
+.portal-page .seg button{font:600 .86rem var(--body);color:var(--muted)}
+.portal-page .seg button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
+.portal-page .pill{background:var(--ok-bg);color:var(--ok);font-weight:600}
+.portal-page .pill.lock{background:var(--hi);color:var(--muted)}
+.portal-page .tag{font:600 .68rem/1 var(--body);background:var(--ok-bg);color:var(--ok)}
+.portal-page .tag.rec{background:#3b3217;color:var(--gold-2)}
+.portal-page .tag.few{background:#3b2a12;color:#f0c27a}
+.portal-page .tag.out{background:var(--hi);color:var(--muted)}
+.portal-page .al{background:var(--warn-bg);color:var(--warn)}
+.portal-page .pend,.portal-page .warn-h,.portal-page .clash-n{color:var(--warn)}
+
+/* izbor jela */
+.portal-page .choice label{background:var(--box);border:1px solid var(--line2);border-radius:var(--r)}
+.portal-page .choice label:hover{border-color:var(--gold)}
+.portal-page .choice label:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#1a3a2f}
+.portal-page .choice .p,.portal-page .rows .p{font-weight:700}
+.portal-page .clash{background:#ff8a6b;color:#2a0d05}
+.portal-page .choice .d.clash:not(.soft){color:#2a0d05}
+.portal-page .clash.soft{background:#3b2a12;color:#f0c27a}
+.portal-page .choice label:has(.clash:not(.soft)){border-color:#ff8a6b;background:var(--warn-bg)}
+.portal-page .dal b{color:var(--ink)}
+.portal-page .step{background:var(--box);border-color:var(--line2)}
+.portal-page .step button{color:var(--ink)}
+.portal-page .step button:hover:not([disabled]){background:var(--hi)}
+.portal-page .step input.qty-in{font-family:var(--body);color:var(--ink)}
+.portal-page .step input.qty-in:focus-visible{background:var(--hi);outline-color:var(--gold)}
+.portal-page .sum{border-top:1px solid var(--line2)}
+.portal-page .sum b{font-family:var(--display);font-weight:500}
+.portal-page .sum b.neg{color:var(--warn)}
+
+/* tabele */
+.portal-page table.tbl{font-size:.92rem}
+.portal-page .tbl th,.portal-page .tbl td{border-bottom-color:var(--line)}
+.portal-page .tbl th{color:var(--muted);font-size:.72rem;letter-spacing:.12em}
+.portal-page .tbl tr.row-clash td{background:var(--warn-bg)}
+.portal-page .tbl tbody tr:hover td{background:rgba(255,255,255,.025)}
+.portal-page .wk{font-family:var(--display);font-weight:500}
+
+/* razne kutije */
+.portal-page .cred{background:var(--ok-bg);border-color:var(--ok)}
+.portal-page .cred b{font-family:var(--display);font-weight:500}
+.portal-page .slot-row,.portal-page .st-box,.portal-page .pack-firm{background:var(--box);border-color:var(--line2)}
+.portal-page .newbar{background:#3b3217;color:var(--gold-2)}
+.portal-page .pack-firm header,.portal-page .pack-firm li{border-color:var(--line)}
+.portal-page .pack-firm header b{font-family:var(--display);font-weight:500}
+.portal-page .pack-firm header .cnt{color:var(--ink)}
+.portal-page .pack-firm li.is-new{background:#2a3a22}
+.portal-page .rv{border-color:var(--line)}
+
+/* statusi */
+.portal-page .st{background:var(--hi);color:var(--ink);font-weight:600}
+.portal-page .st-poslata{background:#3a3423;color:#eedcae}
+.portal-page .st-prihvacena{background:#203d4a;color:#b5dcf2}
+.portal-page .st-priprema{background:#45321a;color:#f6cd8a}
+.portal-page .st-naputu{background:#2b2f4f;color:#c9cdfa}
+.portal-page .st-dostavljena{background:#1f5a3f;color:#dff5e7}
+.portal-page .st-otkazana{background:#2a3330;color:#b9c3bd}
+.portal-page .st-problem{background:#7a2a18;color:#ffe2d8}
+.portal-page .st.zero{background:transparent;color:var(--muted);border:1px solid var(--line2)}
+.portal-page .steps li{color:var(--muted)}
+.portal-page .steps li::before{text-align:center;background:var(--box);border-color:var(--line2);color:var(--muted);font-family:var(--body)}
+.portal-page .steps li::after{background:var(--line2)}
+.portal-page .steps li.done,.portal-page .steps li.now{color:var(--ink)}
+.portal-page .steps li.done::before{background:#1f5a3f;border-color:#1f5a3f;color:#fff}
+.portal-page .steps li.done::after,.portal-page .steps li.now::after{background:#5f9e76}
+.portal-page .steps li.now::before{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+
+/* ocene */
+.portal-page .stars label{color:#3f5f54}
+.portal-page .stars input:checked~label,.portal-page .stars label:hover,.portal-page .stars label:hover~label,.portal-page .stars-ro{color:var(--gold)}
+
+@media (max-width:560px){.portal-page .p-sub{display:none}}
+@media (max-width:700px){
+  .portal-page .p-tabs{padding-bottom:10px}
+  .portal-page .p-top .p-tabs button{padding:8px 12px}
+  .portal-page .tbl.stack tr{border-bottom-color:var(--line)}
+}
+}
+@media screen and (max-width:600px){
+  .portal-page .panel{padding:18px 16px}
+  .portal-page .choice label{padding:14px 14px;gap:4px 12px}
+}
+/* Koraci statusa na uskom telefonu: Inter je širi od Garamonda, pa se vidi samo natpis trenutnog koraka */
+@media screen and (max-width:480px){
+  .portal-page .steps li{font-size:.72rem;letter-spacing:0}
+  .portal-page .steps li>span,.portal-page .steps li>small{display:none}
+  .portal-page .steps li.now>span,.portal-page .steps li.now>small{display:block;white-space:nowrap}
+  .portal-page .steps li.now:first-child{justify-items:start;text-align:left}
+  .portal-page .steps li.now:last-child{justify-items:end;text-align:right}
+}

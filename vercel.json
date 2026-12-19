@@ -21,7 +21,7 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api/((?!javno).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -39,6 +39,21 @@
     {
       "source": "/prijava",
       "destination": "/portal",
+      "permanent": false
+    },
+    {
+      "source": "/db/:path*",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
+      "source": "/package.json",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
+      "source": "/package-lock.json",
+      "destination": "/404",
       "permanent": false
     }
   ],

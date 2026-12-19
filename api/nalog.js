@@ -1,10 +1,10 @@
 // Pravljenje i održavanje naloga: administrator firme za svoje ljude, restoran za sve.
 //  create      { full_name, phone, role?, firm_id? }  -> { id, token }   (token ide u lični link /portal#ulaz/<token>)
 //  link        { person_id }                         -> { token }        (novi lični link; otključava zaključan PIN)
-//  deactivate  { person_id }                         -> nalog ugašen, buduće porudžbine obrisane
+//  deactivate  { person_id }                         -> nalog ugašen; brišu se obroci za dane kojima rok još nije prošao
 //  activate    { person_id }
 //  delete      { person_id }   samo restoran, samo ugašen nalog: briše lične podatke, obroci ostaju u obračunu
-const { admin, normPhone, phoneEmail, send, caller, body, clean, randomPassword, newLink, closeDevices } = require('./_lib');
+const { admin, normPhone, phoneEmail, send, caller, body, clean, randomPassword, newLink, closeDevices, firstOpenDay } = require('./_lib');
 const crypto = require('crypto');
 const GONE_NAME = 'Obrisan nalog';
 
@@ -48,8 +48,9 @@ module.exports = async (req, res) => {
       await sb.auth.admin.updateUserById(p.id, { ban_duration: '876000h' });
       await sb.from('access_links').delete().eq('user_id', p.id);
       await closeDevices(sb, p.id);
-      const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
-      await sb.from('orders').delete().eq('employee_id', p.id).gte('day', tomorrow);
+      // Obroci kojima je rok prošao ostaju: kuhinja već računa na njih. Dan se određuje po vremenu u Srbiji, ne po UTC.
+      const { data: s } = await sb.from('settings').select('order_cutoff_hour').maybeSingle();
+      await sb.from('orders').delete().eq('employee_id', p.id).gte('day', firstOpenDay(s && s.order_cutoff_hour != null ? s.order_cutoff_hour : 10));
       return send(res, 200, { ok: true });
     }
     if (b.action === 'delete') {   // samo restoran, samo ugašen nalog: brišu se lični podaci, a obroci ostaju u obračunu

@@ -68,7 +68,7 @@
   /* ---------- stanje ---------- */
   let sb = null, me = null, firm = null, settings = null;
   const st = { tab: null, day: null, week: 0, month: null, msg: null, err: null, cred: null, open: {}, busy: false };
-  let D = { dishes: [], orders: [], deliveries: [], people: [], firms: [], status: [], cancels: [] };
+  let D = { dishes: [], orders: [], deliveries: [], people: [], firms: [], status: [], cancels: [], closed: {}, taken: {} };
   let pollTimer = null;
 
   const say = (msg, err) => { st.msg = err ? null : msg; st.err = err ? msg : null; };
@@ -147,8 +147,13 @@
     // Statusi porudžbina (db/006). Dok tabele ne postoje, portal radi kao ranije, bez statusa.
     const stq = Promise.all([sb.from('day_status').select('*').gte('day', a).lte('day', b),
       me.role === 'employee' ? Promise.resolve({ data: [] }) : sb.from('order_cancels').select('*').gte('day', a).lte('day', b)]);
-    const [r, [sr, cr]] = await Promise.all([Promise.all(qs), stq]);
+    // Dodaci iz db/008 (neradni dani, ograničenje porcija). Dok 008 nije pokrenut, portal radi bez njih.
+    const xq = Promise.all([sb.from('closed_days').select('day,note').gte('day', a).lte('day', b), sb.rpc('dish_taken', { p_from: a, p_to: b })]);
+    const [r, [sr, cr], [cd, tk]] = await Promise.all([Promise.all(qs), stq, xq]);
     st.statusOn = !sr.error;
+    st.v8 = !cd.error;
+    D.closed = Object.fromEntries((cd.data || []).map(x => [x.day, x.note || '']));
+    D.taken = Object.fromEntries((tk.data || []).map(x => [x.dish_id, Number(x.taken)]));
     D.status = sr.data || []; D.cancels = cr.error ? [] : cr.data || [];
     if (r[0].error) throw r[0].error;
     settings = r[0].data;
@@ -179,18 +184,20 @@
   const gone = p => !p.active && !p.phone && !p.email;
 
   const dayList = () => {
-    const days = [...new Set(D.dishes.map(d => d.day))].sort();
+    let days = [...new Set(D.dishes.map(d => d.day))].sort();
     if (me.role === 'restaurant') {
       const t = todayIso();
       if (!days.includes(t)) days.unshift(t);
-    }
+    } else days = days.filter(d => !(d in D.closed) || D.orders.some(o => o.day === d));   // neradan dan se ne nudi; ostaje vidljiv samo ako je već nešto poručeno
     return days;
   };
   const dishesOf = day => D.dishes.filter(d => d.day === day);
   const dishById = id => D.dishes.find(d => d.id === id);
   const personById = id => D.people.find(p => p.id === id);
   const firmById = id => D.firms.find(f => f.id === id);
-  const myFirmPeople = fid => D.people.filter(p => p.firm_id === fid && p.active && p.role !== 'restaurant');
+  const myFirmPeople = fid => D.people.filter(p => p.firm_id === fid && p.active && p.approved !== false && p.role !== 'restaurant');
+  const pendingOf = fid => D.people.filter(p => p.firm_id === fid && p.active && p.approved === false);
+  const prijave = n => n === 1 ? 'nova prijava čeka' : n < 5 ? 'nove prijave čekaju' : 'novih prijava čeka';
   const personOrder = (pid, day) => D.orders.find(o => o.employee_id === pid && o.day === day);
   const bulkQty = (fid, day, dish) => { const o = D.orders.find(o => !o.employee_id && o.firm_id === fid && o.day === day && o.dish_id === dish); return o ? o.qty : 0; };
   const firmOrders = (fid, day) => D.orders.filter(o => o.firm_id === fid && o.day === day);
@@ -201,6 +208,12 @@
   const algText = p => [...(p.allergens || []).map(a => AL[a] || a), p.allergy_note].filter(Boolean).join(', ');
   const algBadge = p => { const t = algText(p); return t ? `<span class="al" title="Alergeni i napomene">${esc(t)}</span>` : ''; };
   const tagHtml = t => (t || []).map(x => x === 'posno' ? '<span class="tag">Posno</span>' : x === 'rec' ? '<span class="tag rec">Preporuka</span>' : '').join('');
+  // Koliko je porcija ostalo (null = jelo nema ograničenje). own = porcije koje već drži onaj ko bira.
+  const leftOf = (x, own) => x.max_qty == null ? null : Math.max(0, x.max_qty - (D.taken[x.id] || 0) + (own || 0));
+  const leftTxt = n => n == null ? '' : n <= 0 ? '<span class="tag out">Rasprodato</span>' : n <= 5 ? `<span class="tag few">Ostalo još ${n}</span>` : '';
+  const dt = ts => ts ? new Date(ts).toLocaleString('sr-Latn-RS', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Belgrade' }) : '';
+  // Naknadno učitavanje dela strane: kad stigne, strana se crta ponovo, a poruka sa vrha ostaje.
+  function later(p, fail) { const fl = [st.msg, st.err]; p.then(() => { st.msg = fl[0]; st.err = fl[1]; render(); }, e => { fail(e); render(); }); }
 
   /* ---------- status porudžbine (po firmi i danu) ---------- */
   const STEPS = [['poslata', 'Poslata'], ['prihvacena', 'Prihvaćena'], ['priprema', 'U pripremi'], ['naputu', 'Na putu'], ['dostavljena', 'Dostavljena']];
@@ -260,11 +273,11 @@
   /* ---------- prijava ---------- */
   function loginView() {
     return shell(`<div class="login">
-      <h1>Prijava za firme</h1>
-      <p class="lead">Upišite broj mobilnog telefona i PIN od 4 cifre koji ste izabrali kad ste prvi put otvorili lični link.</p>
+      <h1>Prijava za <em>firme</em></h1>
+      <p class="lead">Upišite broj mobilnog telefona i PIN koji ste izabrali kad ste prvi put otvorili lični link.</p>
       <form class="p-form" id="loginForm" autocomplete="on">
         <label>Broj mobilnog telefona<input name="phone" type="tel" autocomplete="tel" required placeholder="065 123 4567"></label>
-        <label>PIN<input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required placeholder="••••"></label>
+        <label>PIN<input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="current-password" required placeholder="••••"></label>
         <button class="btn btn-navy" type="submit">Prijavi se</button>
         <p class="note">Zaboravili ste PIN? Zamolite administratora firme da vam pošalje novi lični link.</p>
       </form>
@@ -277,7 +290,7 @@
     try { firmName = (await api('registracija?kod=' + encodeURIComponent(kod))).firm; } catch (e) { err = e.message; }
     P.innerHTML = shell(`<div class="login">
       <h1>Prijava zaposlenih</h1>
-      ${err ? `<p class="lead">${esc(err)}</p>` : `<p class="lead">Pravite nalog za poručivanje ručka u firmi <b>${esc(firmName)}</b>${/\.$/.test(firmName) ? '' : '.'} Posle toga birate obroke 7 dana unapred.</p>
+      ${err ? `<p class="lead">${esc(err)}</p>` : `<p class="lead">Pravite nalog za poručivanje ručka u firmi <b>${esc(firmName)}</b>${/\.$/.test(firmName) ? '' : '.'} Kad administrator firme potvrdi da ste njihov zaposleni, birate obroke 7 dana unapred.</p>
       <form class="p-form" id="regForm">
         <label>Ime i prezime<input name="full_name" autocomplete="name" required></label>
         <label>Broj mobilnog telefona<input name="phone" type="tel" autocomplete="tel" required placeholder="065 123 4567"></label>
@@ -293,13 +306,14 @@
   async function pinView(t) {
     let info = null, err = null;
     try { info = await api('ulaz?t=' + encodeURIComponent(t)); } catch (e) { err = e.message; }
+    const n = info && info.staff ? 6 : 4, dots = '•'.repeat(n);   // nalog restorana vidi sve firme, pa ima duži PIN
     P.innerHTML = shell(`<div class="login">
       ${err ? `<h1>Link ne važi</h1><p class="lead">${esc(err)}</p><p style="margin-top:20px"><a class="btn btn-navy" href="/portal">Prijava brojem i PIN-om</a></p>`
       : `<h1>Zdravo, ${esc(info.name.split(' ')[0])}!</h1>
-      <p class="lead">${info.staff ? 'Ovo je ulaz u portal restorana: kuhinja, meni, firme i obračun.' : `Ovde poručujete ručak iz restorana Kod Česme za firmu <b>${esc(info.firm)}</b>${/\.$/.test(info.firm) ? '' : '.'}`} Izaberite PIN od 4 cifre i to je sve: ostajete prijavljeni na ovom uređaju.</p>
-      <form class="p-form" id="pinForm">
-        <label>Novi PIN (4 cifre)<input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required placeholder="••••"></label>
-        <label>Ponovite PIN<input name="pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required placeholder="••••"></label>
+      <p class="lead">${info.staff ? 'Ovo je ulaz u portal restorana: kuhinja, meni, firme i obračun.' : `Ovde poručujete ručak iz restorana Kod Česme za firmu <b>${esc(info.firm)}</b>${/\.$/.test(info.firm) ? '' : '.'}`} Izaberite PIN od ${n === 6 ? '6 cifara' : '4 cifre'} i to je sve: ostajete prijavljeni na ovom uređaju.</p>
+      <form class="p-form" id="pinForm" data-len="${n}">
+        <label>Novi PIN (${n === 6 ? '6 cifara' : '4 cifre'})<input name="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]{${n}}" maxlength="${n}" autocomplete="new-password" required placeholder="${dots}"></label>
+        <label>Ponovite PIN<input name="pin2" class="pin" type="password" inputmode="numeric" pattern="[0-9]{${n}}" maxlength="${n}" autocomplete="new-password" required placeholder="${dots}"></label>
         <input type="hidden" name="t" value="${esc(t)}">
         <button class="btn btn-navy" type="submit">Sačuvaj PIN i uđi</button>
         <p class="note">Ako se nekad odjavite, prijavljujete se brojem telefona i ovim PIN-om.</p>
@@ -325,6 +339,7 @@
       ${ALLERGENS.map(([k, t]) => `<label><input type="checkbox" name="a" value="${k}" ${has.has(k) ? 'checked' : ''}> ${t}</label>`).join('')}
       </fieldset>
       <label>Ostalo što kuvar treba da zna<input name="note" maxlength="300" value="${esc(p.allergy_note || '')}" placeholder="npr. celijakija, bez ljutog"></label>
+      <p class="note">${p.id === me.id ? 'Ove podatke čuvamo samo da bi kuhinja pripremila vaš obrok. Vide ih kuhinja restorana i administrator vaše firme. Kad sačuvate, pristajete na to; možete ih izmeniti ili obrisati kad god hoćete. <a href="/privatnost" target="_blank" rel="noopener">Privatnost</a>' : 'Upisujte samo ono što vam je ta osoba sama rekla. Podatke vide kuhinja restorana i administrator firme.'}</p>
       <div class="row-btns"><button class="btn btn-navy btn-sm" type="submit">Sačuvaj</button>
       ${p.allergy_done ? '' : '<button class="btn btn-line btn-sm" type="button" data-act="no-allergy" data-person="' + p.id + '">Nemam alergije</button>'}</div>
     </form>`;
@@ -348,15 +363,19 @@
     const adminMode = firm && firm.mode === 'admin';
     if (!days.length) return shell(main(`<div class="p-head"><div><h1>Dobar dan, ${esc(me.full_name.split(' ')[0])}</h1></div></div><div class="panel"><p>Restoran još nije objavio meni za naredne dane. Svratite malo kasnije.</p></div>`, true), tabs);
     const strip = weekStrip(days, ds => { const o = personOrder(me.id, ds); return o ? { text: 'Izabrano' } : orderOpen(ds) ? { cls: 'none', text: 'Izaberite' } : { cls: 'lock', text: 'Bez obroka' }; });
-    const day = st.day, open = orderOpen(day), o = personOrder(me.id, day), dis = !open || adminMode;
+    const day = st.day, open = orderOpen(day), o = personOrder(me.id, day), pend = me.approved === false, dis = !open || adminMode || pend;
+    const canRepeat = !adminMode && !pend && days.some(d => orderOpen(d) && !personOrder(me.id, d));
     return shell(main(`<div class="p-head"><div><h1>Dobar dan, ${esc(me.full_name.split(' ')[0])}</h1>
-      <p>${adminMode ? 'U vašoj firmi obroke poručuje administrator. Ovde vidite šta je izabrano za vas.' : 'Izaberite ručak za svaki dan. Izbor menjate do ' + settings.order_cutoff_hour + 'h dan pre isporuke.'}</p></div></div>
+      <p>${adminMode ? 'U vašoj firmi obroke poručuje administrator. Ovde vidite šta je izabrano za vas.' : 'Izaberite ručak za svaki dan. Izbor menjate do ' + settings.order_cutoff_hour + 'h dan pre isporuke.'}</p></div>
+      ${canRepeat ? '<div class="controls"><button class="btn btn-line btn-sm" data-act="repeat-week">Ponovi izbor od prošle nedelje</button></div>' : ''}</div>
+      ${pend ? '<p class="newbar" role="status">Administrator vaše firme još nije odobrio vaš nalog. Meni već vidite, a poručivanje se otključava čim vas odobri.</p>' : ''}
       ${strip}
       <div class="panel">
         <div class="panel-head"><h2>${longDate(day)}</h2>${lockPill(day, settings.order_cutoff_hour)}</div>
         ${st.statusOn && o ? (x => stepper(x) + problemLine(x))(dayStat(me.firm_id, day)) : ''}
         <div class="choice" role="radiogroup" aria-label="Jelo za ${longDate(day)}">
-          ${dishesOf(day).map(x => `<label><input type="radio" name="pick" value="${x.id}" ${o && o.dish_id === x.id ? 'checked' : ''} ${dis ? 'disabled' : ''}><span class="n">${esc(x.name)}${tagHtml(x.tags)}</span><span class="p">${rsd(x.price)}</span>${x.description ? `<span class="d">${esc(x.description)}</span>` : ''}<span class="d">${dishAl(x)}</span>${(c => c.hard.length || c.soft.length ? `<span class="d clash ${c.hard.length ? '' : 'soft'}">${c.hard.length ? 'Nije za vas' : 'Oprez'} · ${esc(clashText(c))}</span>` : '')(clash(me, x))}</label>`).join('')}
+          ${dishesOf(day).map(x => { const mine = !!o && o.dish_id === x.id, left = leftOf(x, mine ? 1 : 0), c = clash(me, x);
+            return `<label><input type="radio" name="pick" value="${x.id}" ${mine ? 'checked' : ''} ${dis || left === 0 ? 'disabled' : ''}><span class="n">${esc(x.name)}${tagHtml(x.tags)}${leftTxt(left)}</span><span class="p">${rsd(x.price)}</span>${x.description ? `<span class="d">${esc(x.description)}</span>` : ''}<span class="d">${dishAl(x)}</span>${c.hard.length || c.soft.length ? `<span class="d clash ${c.hard.length ? '' : 'soft'}">${c.hard.length ? 'Nije za vas' : 'Oprez'} · ${esc(clashText(c))}</span>` : ''}</label>`; }).join('')}
           <label><input type="radio" name="pick" value="" ${!o ? 'checked' : ''} ${dis ? 'disabled' : ''}><span class="n">Bez obroka ovog dana</span><span class="p"></span></label>
         </div>
         <label class="p-note">Napomena za kuhinju (samo za ovaj dan)
@@ -368,7 +387,8 @@
 
   /* ---------- ADMINISTRATOR FIRME ---------- */
   function adminView() {
-    const tabs = [['porudzbina', 'Porudžbina'], ['ljudi', 'Zaposleni'], ['obracun', 'Obračun'], ['ocene', 'Oceni obrok'], ['podesavanja', 'Podešavanja']];
+    const pn = firm ? pendingOf(firm.id).length : 0;
+    const tabs = [['porudzbina', 'Porudžbina'], ['ljudi', 'Zaposleni' + (pn ? ' (' + pn + ')' : '')], ['obracun', 'Obračun'], ['ocene', 'Oceni obrok'], ['podesavanja', 'Podešavanja']];
     if (!st.tab) st.tab = 'porudzbina';
     if (st.tab === 'ocene') return shell(main(rateView(), true), tabs);
     if (!firm) return shell(main('<div class="panel"><p>Vaš nalog nije vezan ni za jednu firmu. Javite se restoranu.</p></div>'));
@@ -386,8 +406,10 @@
     const strip = weekStrip(days, ds => { const n = sumQty(firmOrders(firm.id, ds)); return { cls: n ? '' : orderOpen(ds) ? 'none' : 'lock', text: n ? obr(n) : orderOpen(ds) ? 'Nije poručeno' : 'Bez porudžbine' }; });
     const day = st.day, open = orderOpen(day), sOpen = slotOpen(day), m = dishesOf(day), os = firmOrders(firm.id, day);
     const missing = people.filter(p => !personOrder(p.id, day)).length;
-    const slot = slotOf(firm.id, day);
-    return head + strip + `<div class="panel">
+    const slot = slotOf(firm.id, day), pn = pendingOf(firm.id).length;
+    const lazy = people.filter(p => !personOrder(p.id, day)).map(p => p.full_name);
+    const remind = `Podsetnik: za ${longDate(day).toLowerCase()} još nije izabran ručak iz restorana Kod Česme${lazy.length && lazy.length <= 15 ? ' (' + lazy.join(', ') + ')' : ''}. Rok je ${deadlineText(day, settings.order_cutoff_hour)}. ${PORTAL_URL}`;
+    return head + (pn ? `<p class="newbar">${pn} ${prijave(pn)} vaše odobrenje <button class="btn btn-navy btn-sm" data-tab="ljudi">Pogledaj</button></p>` : '') + strip + `<div class="panel">
       <div class="panel-head"><h2>${longDate(day)}</h2>${lockPill(day, settings.order_cutoff_hour)}</div>
       ${st.statusOn && os.length ? adminStatus(day) : ''}
       <div class="slot-row"><label for="slot">Termin dostave</label>
@@ -396,18 +418,20 @@
       <h3 class="h-sub">Jela${self ? ' · broj izbora zaposlenih i dodatni obroci za goste' : ' · količine'}</h3>
       <ul class="rows">${m.map(x => {
         const pc = os.filter(o => o.employee_id && o.dish_id === x.id).length, q = bulkQty(firm.id, day, x.id);
-        return `<li><div><span class="n">${esc(x.name)}${tagHtml(x.tags)}</span>${x.description ? `<div class="d">${esc(x.description)}</div>` : ''}<div class="d">${dishAl(x)}</div></div>
+        return `<li><div><span class="n">${esc(x.name)}${tagHtml(x.tags)}${leftTxt(leftOf(x, 0))}</span>${x.description ? `<div class="d">${esc(x.description)}</div>` : ''}<div class="d">${dishAl(x)}</div></div>
           <span class="p">${rsd(x.price)}</span>
-          <div class="qty-cell"><span class="step"><button data-step="-1" data-dish="${x.id}" aria-label="Manje: ${esc(x.name)}" ${!open || q === 0 ? 'disabled' : ''}>−</button><output>${q}</output><button data-step="1" data-dish="${x.id}" aria-label="Više: ${esc(x.name)}" ${open ? '' : 'disabled'}>+</button></span>
+          <div class="qty-cell"><span class="step"><button data-step="-1" data-dish="${x.id}" aria-label="Manje: ${esc(x.name)}" ${!open || q === 0 ? 'disabled' : ''}>−</button><input class="qty-in" type="number" inputmode="numeric" min="0" max="500" value="${q}" data-qty="${x.id}" aria-label="Količina bez imena: ${esc(x.name)}" ${open ? '' : 'disabled'}><button data-step="1" data-dish="${x.id}" aria-label="Više: ${esc(x.name)}" ${open ? '' : 'disabled'}>+</button></span>
           <div class="sub">${pc ? 'po imenu: ' + pc + ' · ' : ''}ukupno ${pc + q}</div></div></li>`;
       }).join('')}</ul>
       <h3 class="h-sub">Po imenu${missing && open && self ? ` · ${missing} još nije izabralo` : ''}</h3>
-      ${people.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ime</th><th>Jelo</th><th>Alergeni i napomena</th></tr></thead><tbody>
+      ${missing && open && self ? `<div class="row-btns"><a class="btn btn-line btn-sm" href="viber://forward?text=${encodeURIComponent(remind)}">Podseti Viberom</a><button class="btn btn-line btn-sm" data-act="copy" data-text="${esc(remind)}">Kopiraj podsetnik</button></div>` : ''}
+      ${people.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Ime</th><th>Jelo</th><th>Alergeni i napomena</th></tr></thead><tbody>
       ${people.map(p => { const o = personOrder(p.id, day); return `<tr><td>${esc(p.full_name)}</td>
-        <td><select data-person="${p.id}" aria-label="Jelo za ${esc(p.full_name)}" ${open ? '' : 'disabled'}><option value="">Bez obroka</option>${m.map(x => `<option value="${x.id}" ${o && o.dish_id === x.id ? 'selected' : ''}>${esc(x.name)}${clash(p, x).hard.length ? ' (sadrži alergen!)' : ''}</option>`).join('')}</select></td>
+        <td><select data-person="${p.id}" aria-label="Jelo za ${esc(p.full_name)}" ${open ? '' : 'disabled'}><option value="">Bez obroka</option>${m.map(x => { const sel = !!o && o.dish_id === x.id, out = leftOf(x, sel ? 1 : 0) === 0; return `<option value="${x.id}" ${sel ? 'selected' : ''} ${out ? 'disabled' : ''}>${esc(x.name)}${clash(p, x).hard.length ? ' (sadrži alergen!)' : ''}${out ? ' (rasprodato)' : ''}</option>`; }).join('')}</select></td>
         <td>${algBadge(p)}${o && o.note ? ` <span class="note">${esc(o.note)}</span>` : ''}${o ? (c => c.hard.length || c.soft.length ? `<div class="clash ${c.hard.length ? '' : 'soft'}">${c.hard.length ? 'Sukob' : 'Oprez'} · jelo ${esc(clashText(c))}</div>` : '')(clash(p, dishById(o.dish_id))) : ''}</td></tr>`; }).join('')}
       </tbody></table></div>` : '<p class="note" style="margin-top:10px">Još nema zaposlenih. Dodajte ih u delu „Zaposleni“.</p>'}
       <div class="sum"><div><span>Ukupno za ovaj dan</span><b>${obr(sumQty(os))}</b></div><div><span>Iznos${firm.discount_pct ? ' (sa popustom ' + firm.discount_pct + '%)' : ''}</span><b>${rsd(sumAmt(os, firm))}</b></div><div><span>Dostava</span><b>${esc(slot || 'nije izabrano')}</b></div></div>
+      ${logBlock(firm.id, day)}
     </div>`;
   }
 
@@ -430,7 +454,7 @@
       <div class="seg" role="group" aria-label="Ko poručuje" style="margin-top:12px"><button data-mode="self" aria-pressed="${self}">Svako bira za sebe</button><button data-mode="admin" aria-pressed="${!self}">Ja poručujem za sve</button></div>
       <p class="note" style="margin-top:10px">${self ? 'Zaposleni sami biraju obroke na svom telefonu. Vi i dalje možete sve da vidite i menjate.' : 'Zaposleni vide šta je za njih izabrano, ali ne mogu da menjaju.'}</p>
       <h2 style="font-size:1.3rem;margin-top:26px">Uobičajeni termin dostave</h2>
-      <select id="defSlot" style="max-width:260px;margin-top:10px"><option value="">Izaberite</option>${settings.slots.map(s => `<option ${s === firm.default_slot ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <select id="defSlot" aria-label="Uobičajeni termin dostave" style="max-width:260px;margin-top:10px"><option value="">Izaberite</option>${settings.slots.map(s => `<option ${s === firm.default_slot ? 'selected' : ''}>${s}</option>`).join('')}</select>
       <p class="note" style="margin-top:8px">Važi za svaki dan za koji ne izaberete drugi termin.</p>
       <h2 style="font-size:1.3rem;margin-top:26px">Plaćanje</h2>
       <p style="margin-top:8px">${payText(firm)}. Menja se u dogovoru sa restoranom.</p>
@@ -442,7 +466,9 @@
   /* Spisak ljudi jedne firme: dodavanje, nova lozinka, gašenje, link za samostalnu prijavu.
      Koristi ga i administrator firme i restoran. */
   function peopleBlock(f, isAdmin) {
-    const all = D.people.filter(p => p.firm_id === f.id && !gone(p)).sort((a, b) => (b.active - a.active) || a.full_name.localeCompare(b.full_name));
+    const wait = p => p.active && p.approved === false;
+    const all = D.people.filter(p => p.firm_id === f.id && !gone(p)).sort((a, b) => (wait(b) - wait(a)) || (b.active - a.active) || a.full_name.localeCompare(b.full_name));
+    const nw = all.filter(wait).length;
     const link = PORTAL_URL + '#poziv/' + f.invite_token;
     const cred = st.cred && st.cred.firm === f.id ? st.cred : null;
     return `${isAdmin ? `<div class="p-head"><div><h1>Zaposleni</h1><p>Svako sa spiska ima svoj nalog i bira obroke na telefonu.</p></div></div>` : ''}
@@ -458,7 +484,7 @@
         ${cred ? credCard(cred) : ''}
       </div>
       <div class="panel"><h2 style="font-size:1.3rem">Ili neka se prijave sami</h2>
-        <p class="note">Pošaljite ovaj link u grupu firme. Svako upiše ime i telefon, izabere PIN i odmah je u vašoj firmi.</p>
+        <p class="note">Pošaljite ovaj link u grupu firme. Svako upiše ime i telefon i izabere PIN, a poručuje od trenutka kad ga ovde odobrite. Tako niko sa strane ne može da se ubaci.</p>
         ${f.invite_open ? `<input class="linkbox" readonly value="${esc(link)}" aria-label="Link za prijavu zaposlenih">
         <div class="row-btns"><button class="btn btn-navy btn-sm" data-act="copy" data-text="${esc(link)}">Kopiraj link</button>
         <a class="btn btn-line btn-sm" href="viber://forward?text=${encodeURIComponent('Prijava za ručak iz restorana Kod Česme: ' + link)}">Pošalji Viberom</a></div>` : '<p style="margin-top:10px"><b>Link je isključen.</b> Niko ne može sam da se prijavi.</p>'}
@@ -466,12 +492,13 @@
       </div>
     </div>
     <div class="panel"><h2 style="font-size:1.3rem">Spisak (${all.filter(p => p.active).length})</h2>
-      ${all.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ime</th><th>Telefon</th><th>Uloga</th><th>Alergeni</th><th>PIN</th><th class="num">Radnje</th></tr></thead><tbody>
+      ${nw ? `<p class="newbar">${nw} ${prijave(nw)} odobrenje. Odobrite samo ljude koje poznajete.</p>` : ''}
+      ${all.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Ime</th><th>Telefon</th><th>Uloga</th><th>Alergeni</th><th>PIN</th><th class="num">Radnje</th></tr></thead><tbody>
       ${all.map(p => `<tr class="${p.active ? '' : 'off'}"><td>${esc(p.full_name)}</td><td>${esc(showPhone(p.phone) || p.email || '')}</td>
-        <td>${p.role === 'admin' ? 'Administrator' : 'Zaposleni'}${p.active ? '' : ' · ugašen'}</td>
+        <td>${p.role === 'admin' ? 'Administrator' : 'Zaposleni'}${p.active ? '' : ' · ugašen'}${wait(p) ? ' · <b class="pend">čeka odobrenje</b>' : ''}</td>
         <td>${p.allergy_done ? (algBadge(p) || '<span class="note">nema</span>') : '<span class="note">nije popunio</span>'}</td>
         <td>${pinState(p)}</td>
-        <td class="num nowrap">${p.active ? `<button class="linkbtn plain" data-act="alg-edit" data-person="${p.id}">Alergeni</button>${p.phone ? `<button class="linkbtn plain" data-act="relink" data-person="${p.id}">Novi link</button>` : ''}${p.id !== me.id ? `<button class="linkbtn" data-act="deactivate" data-person="${p.id}">Ugasi</button>` : ''}` : `<button class="linkbtn plain" data-act="activate" data-person="${p.id}">Vrati</button>${me.role === 'restaurant' ? `<button class="linkbtn" data-act="delete" data-person="${p.id}">Obriši zauvek</button>` : ''}`}</td></tr>
+        <td class="num nowrap">${wait(p) ? `<button class="btn btn-navy btn-sm" data-act="approve" data-person="${p.id}">Odobri</button><button class="linkbtn" data-act="reject" data-person="${p.id}">Odbij</button>` : p.active ? `<button class="linkbtn plain" data-act="alg-edit" data-person="${p.id}">Alergeni</button>${p.phone ? `<button class="linkbtn plain" data-act="relink" data-person="${p.id}">Novi link</button>` : ''}${p.id !== me.id ? `<button class="linkbtn" data-act="deactivate" data-person="${p.id}">Ugasi</button>` : ''}` : `<button class="linkbtn plain" data-act="activate" data-person="${p.id}">Vrati</button>${me.role === 'restaurant' ? `<button class="linkbtn" data-act="delete" data-person="${p.id}">Obriši zauvek</button>` : ''}`}</td></tr>
         ${st.open['alg-' + p.id] ? `<tr><td colspan="6">${allergyForm(p, 'algForm-' + p.id, '')}</td></tr>` : ''}`).join('')}
       </tbody></table></div>` : '<p class="note" style="margin-top:8px">Još nema nikoga.</p>'}
     </div>`;
@@ -499,7 +526,7 @@
     const opts = [];
     const t = fromIso(todayIso());
     for (let i = -1; i <= 11; i++) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); const k = iso(d).slice(0, 7); opts.push(`<option value="${k}" ${k === st.month ? 'selected' : ''}>${cap(MONTHS[d.getMonth()])} ${d.getFullYear()}.</option>`); }
-    return `<select id="monthSel" style="width:auto">${opts.join('')}</select>`;
+    return `<select id="monthSel" aria-label="Mesec" style="width:auto">${opts.join('')}</select>`;
   }
   let monthCache = { key: null, orders: [] };
   async function loadMonth() {
@@ -514,21 +541,72 @@
       const { data } = await sb.from('dishes').select('*').in('id', ids.slice(i, i + 150));
       extra = extra.concat(data || []);
     }
-    monthCache = { key: k, orders, dishes: extra };
+    const lk = await sb.from('month_locks').select('*').eq('month', a);   // db/008; dok tabela ne postoji, nema zaključanih meseci
+    monthCache = { key: k, orders, dishes: extra, locks: lk.error ? [] : lk.data || [] };
+  }
+  const monthPast = () => st.month < todayIso().slice(0, 7);
+  const dishNm = id => { const d = dishById(id) || (monthCache.dishes || []).find(x => x.id === id); return d ? d.name : '?'; };
+  const whoNm = id => id ? ((personById(id) || {}).full_name || 'Obrisan nalog') : 'Bez imena (količine i gosti)';
+  const monthWait = what => { if (st.loadErr) return `<p>${what} nije mogao da se učita.</p>`; later(loadMonth(), e => { st.loadErr = 1; say(rpcErr(e), true); }); return '<p>Učitavam…</p>'; };
+
+  // Tabela za knjigovodstvo: svaki obrok u mesecu, pa zbir. Otvara se u Excelu (tačka-zarez, UTF-8).
+  function csvDownload(f) {
+    const os = monthCache.orders.filter(o => o.firm_id === f.id).slice().sort((a, b) => a.day.localeCompare(b.day));
+    const lock = (monthCache.locks || []).find(l => l.firm_id === f.id), disc = lock ? lock.discount_pct : f.discount_pct || 0;
+    const full = os.reduce((a, o) => a + o.qty * o.price, 0), due = lock ? lock.amount_due : Math.round(full * (100 - disc) / 100);
+    const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+    const rows = [['Datum', 'Dan', 'Ime', 'Jelo', 'Količina', 'Cena (RSD)', 'Iznos (RSD)']].concat(os.map(o => { const d = fromIso(o.day); return [d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + '.', DAYS[d.getDay()], o.employee_id ? whoNm(o.employee_id) : 'Bez imena', dishNm(o.dish_id), o.qty, o.price, o.qty * o.price]; }));
+    rows.push([], ['', '', '', 'Ukupno po cenovniku', sumQty(os), '', full]);
+    if (disc) rows.push(['', '', '', 'Popust ' + disc + '%', '', '', due - full]);
+    rows.push(['', '', '', 'Za naplatu', '', '', due]);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(x => x.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'kod-cesme-' + (f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'firma') + '-' + st.month + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  /* Preplata: uplate koje upisuje restoran i stanje firme (uplaćeno, potrošeno, poručeno unapred). */
+  let payCache = { key: null };
+  async function loadPay(fid) {
+    const [p, b] = await Promise.all([sb.from('payments').select('*').eq('firm_id', fid).order('paid_on', { ascending: false }), sb.rpc('firm_balance', me.role === 'restaurant' ? { p_firm: fid } : {})]);
+    payCache = { key: fid, rows: p.error ? null : p.data || [], bal: b.error || !b.data ? null : (Array.isArray(b.data) ? b.data[0] : b.data) };
+  }
+  function payBlock(f) {
+    if (payCache.key !== f.id) { later(loadPay(f.id), () => { payCache = { key: f.id, rows: null }; }); return '<div class="panel"><p>Učitavam uplate…</p></div>'; }
+    if (!payCache.rows || !payCache.bal) return '';
+    const b = payCache.bal, left = b.paid - b.spent - b.reserved, rest = me.role === 'restaurant';
+    return `<div class="panel pay"><h2 style="font-size:1.3rem">Preplata</h2>
+      <div class="sum bal"><div><span>Uplaćeno</span><b>${rsd(b.paid)}</b></div><div><span>Potrošeno do danas</span><b>${rsd(b.spent)}</b></div><div><span>Poručeno unapred</span><b>${rsd(b.reserved)}</b></div><div><span>Preostalo</span><b class="${left < 0 ? 'neg' : ''}">${rsd(left)}</b></div></div>
+      ${left < 0 ? `<p class="warnmsg">Uplate ne pokrivaju poručene obroke: nedostaje ${rsd(-left)}.</p>` : ''}
+      ${payCache.rows.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Datum uplate</th><th class="num">Iznos</th><th>Napomena</th>${rest ? '<th><span class="sr">Radnje</span></th>' : ''}</tr></thead><tbody>
+      ${payCache.rows.map(p => `<tr><td>${longDate(p.paid_on)} ${p.paid_on.slice(0, 4)}.</td><td class="num">${rsd(p.amount)}</td><td>${esc(p.note || '')}</td>${rest ? `<td class="num"><button class="linkbtn" data-act="pay-del" data-id="${p.id}">Obriši</button></td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<p class="note" style="margin-top:12px">Još nema upisanih uplata.</p>'}
+      ${rest ? `<form class="p-form inline" id="payForm" data-firm="${f.id}"><label>Datum uplate<input name="paid_on" type="date" required value="${todayIso()}"></label><label>Iznos (RSD)<input name="amount" type="number" step="1" required placeholder="npr. 50000"></label><label>Napomena<input name="note" maxlength="160" placeholder="npr. izvod br. 12"></label><button class="btn btn-navy btn-sm" type="submit">Upiši uplatu</button></form>
+      <p class="note">Za ispravku ili povraćaj upišite iznos sa minusom.</p>` : '<p class="note" style="margin-top:12px">Uplate upisuje restoran kad novac stigne.</p>'}</div>`;
   }
   const monthReady = () => (st.month || (st.month = todayIso().slice(0, 7))) && monthCache.key === st.month + (me.role === 'restaurant' ? '' : firm.id);
 
   function firmBilling(f) {
-    if (!monthReady()) { if (st.loadErr) return '<p>Obračun nije mogao da se učita.</p>'; loadMonth().then(render, e => { st.loadErr = 1; say(rpcErr(e), true); render(); }); return '<p>Učitavam…</p>'; }
-    const os = monthCache.orders.filter(o => o.firm_id === f.id);
-    const byDay = {};
-    os.forEach(o => { (byDay[o.day] = byDay[o.day] || []).push(o); });
+    if (!monthReady()) return monthWait('Obračun');
+    const os = monthCache.orders.filter(o => o.firm_id === f.id), rest = me.role === 'restaurant';
+    const lock = (monthCache.locks || []).find(l => l.firm_id === f.id);
+    const ff = lock ? { discount_pct: lock.discount_pct } : f;     // zaključen mesec se računa sa popustom koji je tada važio
+    const byDay = {}, byWho = {};
+    os.forEach(o => { (byDay[o.day] = byDay[o.day] || []).push(o); (byWho[o.employee_id || ''] = byWho[o.employee_id || ''] || []).push(o); });
     const days = Object.keys(byDay).sort();
-    return `<div class="p-head"><div><h1>Obračun</h1><p>${payText(f)}</p></div><div class="controls">${monthPick()}</div></div>
-    <div class="panel">${days.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dan</th><th class="num">Obroka</th><th class="num">Iznos</th></tr></thead><tbody>
-      ${days.map(d => `<tr><td>${longDate(d)}</td><td class="num">${sumQty(byDay[d])}</td><td class="num">${rsd(sumAmt(byDay[d], f))}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td>Ukupno</td><td class="num">${sumQty(os)}</td><td class="num">${rsd(sumAmt(os, f))}</td></tr></tfoot></table></div>`
-      : '<p>U ovom mesecu nema porudžbina.</p>'}${days.length && dueText(f) ? `<p class="note" style="margin-top:14px">${dueText(f)}</p>` : ''}</div>`;
+    const who = Object.keys(byWho).map(id => ({ id, name: whoNm(id), os: byWho[id] })).sort((a, b) => (!a.id - !b.id) || a.name.localeCompare(b.name));
+    const total = lock ? lock.amount_due : sumAmt(os, f);
+    return `<div class="p-head"><div>${rest ? '<button class="linkbtn plain" data-act="bill-close">← Sve firme</button>' : ''}<h1>Obračun${rest ? ' · ' + esc(f.name) : ''}</h1><p>${payText(f)}</p></div>
+      <div class="controls">${monthPick()}${days.length ? `<button class="btn btn-line btn-sm" data-act="csv" data-firm="${f.id}">Preuzmi tabelu</button><button class="btn btn-line btn-sm" data-act="print">Štampaj</button>` : ''}</div></div>
+    ${lock ? `<p class="newbar">Mesec je zaključen ${dt(lock.locked_at)}. Iznosi se više ne menjaju.${rest ? ` <button class="btn btn-line btn-sm" data-act="unlock" data-firm="${f.id}">Otključaj</button>` : ''}</p>`
+      : rest && monthPast() && days.length ? `<p class="newbar">Mesec je prošao. Kad proverite brojke, zaključajte ga da se iznosi više ne menjaju. <button class="btn btn-navy btn-sm" data-act="lock" data-firm="${f.id}">Zaključi mesec</button></p>` : ''}
+    <div class="panel">${days.length ? `<h2 style="font-size:1.3rem">Po danima</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dan</th><th class="num">Obroka</th><th class="num">Iznos</th></tr></thead><tbody>
+      ${days.map(d => `<tr><td>${longDate(d)}</td><td class="num">${sumQty(byDay[d])}</td><td class="num">${rsd(sumAmt(byDay[d], ff))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Ukupno${ff.discount_pct ? ' (sa popustom ' + ff.discount_pct + '%)' : ''}</td><td class="num">${sumQty(os)}</td><td class="num">${rsd(total)}</td></tr></tfoot></table></div>`
+      : '<p>U ovom mesecu nema porudžbina.</p>'}${days.length && dueText(f) ? `<p class="note" style="margin-top:14px">${dueText(f)}</p>` : ''}</div>
+    ${days.length ? `<div class="panel"><h2 style="font-size:1.3rem">Po osobama</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ime</th><th class="num">Obroka</th><th class="num">Iznos</th></tr></thead><tbody>
+      ${who.map(w => `<tr><td>${esc(w.name)}</td><td class="num">${sumQty(w.os)}</td><td class="num">${rsd(sumAmt(w.os, ff))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Ukupno</td><td class="num">${sumQty(os)}</td><td class="num">${rsd(total)}</td></tr></tfoot></table></div></div>` : ''}
+    ${f.payment === 'preplata' && st.v8 ? payBlock(f) : ''}`;
   }
 
   /* ---------- RESTORAN ---------- */
@@ -554,10 +632,10 @@
     const nClash = special.filter(x => x.c.hard.length).length;
     const unset = m.filter(x => !x.allergens_set).length;
     return `<div class="p-head"><div><h1>Kuhinja</h1><p>Sve porudžbine stižu ovde čim ih firma upiše, a u „Praćenju porudžbina“ pomerate svaku firmu korak po korak do dostave. Stranica se sama osvežava.</p></div>
-      <div class="controls"><button class="btn btn-line btn-sm" data-act="refresh">Osveži</button><button class="btn btn-line btn-sm" data-act="print">Štampaj</button></div></div>
+      <div class="controls"><button class="btn btn-line btn-sm" data-act="refresh">Osveži</button><button class="btn btn-line btn-sm" data-act="print">Štampaj</button>${os.some(o => o.employee_id) ? '<button class="btn btn-line btn-sm" data-act="labels">Nalepnice</button>' : ''}</div></div>
     ${strip}
     <div class="panel kitchen">
-      <div class="panel-head"><h2>${longDate(day)}</h2>${orderOpen(day) ? `<span class="pill">Još se menja do: ${deadlineText(day, settings.order_cutoff_hour)}</span>` : '<span class="pill lock">Konačno</span>'}</div>
+      <div class="panel-head"><h2>${longDate(day)}</h2>${day in D.closed ? '<span class="pill lock">Neradan dan</span>' : ''}${orderOpen(day) ? `<span class="pill">Još se menja do: ${deadlineText(day, settings.order_cutoff_hour)}</span>` : '<span class="pill lock">Konačno</span>'}</div>
       ${newCount ? `<p class="newbar">${newCount} ${newCount === 1 ? 'nova promena' : 'novih promena'} od poslednjeg pregleda <button class="btn btn-navy btn-sm" data-act="seen">Označi kao viđeno</button></p>` : ''}
       ${!m.length ? '<p class="note" style="margin-top:10px">Za ovaj dan nema menija. Unesite ga u delu „Meni“.</p>' : ''}
       ${st.statusOn ? kitchenStatus(day, fs) : ''}
@@ -567,7 +645,7 @@
       <tfoot><tr><td>Ukupno</td>${fs.map(f => `<td class="num">${sumQty(os.filter(o => o.firm_id === f.id))}</td>`).join('')}<td class="num">${sumQty(os)}</td></tr></tfoot></table></div>
       ${unset ? `<p class="warnmsg">Za ${unset} ${unset === 1 ? 'jelo' : 'jela'} ovog dana alergeni nisu upisani, pa portal ne može da upozori goste. Upišite ih u delu „Meni“.</p>` : ''}
       ${special.length ? `<h3 class="h-sub warn-h">Alergeni i napomene · ${special.length}${nClash ? ` · <span class="clash-n">${nClash} ${nClash === 1 ? 'sukob' : 'sukoba'} sa jelom</span>` : ''}</h3>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Firma</th><th>Ime</th><th>Jelo</th><th>Pazi na</th><th>Jelo i ova osoba</th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Firma</th><th>Ime</th><th>Jelo</th><th>Pazi na</th><th>Jelo i ova osoba</th></tr></thead><tbody>
       ${special.map(({ o, p, c }) => `<tr class="${c.hard.length ? 'row-clash' : ''}"><td>${esc(firmById(o.firm_id).name)}</td><td>${esc(p.full_name)}</td><td>${esc(dishName(o.dish_id))}</td><td>${algBadge(p)}${o.note ? ` <span class="note">${esc(o.note)}</span>` : ''}</td>
         <td>${c.hard.length ? `<b class="clash">SUKOB · ${esc(clashText({ hard: c.hard, soft: [] }))}</b>` : ''}${c.soft.length ? `<div class="clash soft">${esc(clashText({ hard: [], soft: c.soft }))}</div>` : ''}${!c.hard.length && !c.soft.length ? (algText(p) ? (dishById(o.dish_id) && dishById(o.dish_id).allergens_set ? '<span class="note">u redu</span>' : '<span class="note">alergeni jela nisu upisani</span>') : '') : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <h3 class="h-sub">Pakovanje i dostava</h3>
@@ -578,8 +656,11 @@
         ${bulk.map(o => `<li class="${isNew(o) ? 'is-new' : ''}"><span>Bez imena</span><span>${o.qty} × ${esc(dishName(o.dish_id))}</span>${isNew(o) ? '<span class="tag rec">novo</span>' : ''}</li>`).join('')}
         ${cx.map(c => `<li class="is-cancel"><span>${esc(c.person_name || 'Bez imena')}</span><span>${c.employee_id ? '' : c.qty + ' × '}${esc(c.dish_name || '')}</span>${stPill('otkazana', c.at)}</li>`).join('')}</ul></section>`; }).join('')}</div>`
       : '<p style="margin-top:14px">Za ovaj dan još nema porudžbina.</p>'}
+      ${logBlock(null, day)}
       <p class="note" style="margin-top:18px">Poslednje osvežavanje: ${bgNow().toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit' })}</p>
-    </div>`;
+    </div>
+    <div class="labels" aria-hidden="true">${fs.map(f => { const slot = slotOf(f.id, day); return os.filter(o => o.firm_id === f.id && o.employee_id).map(o => { const p = personById(o.employee_id) || { full_name: '?' }, a = algText(p);
+      return `<div class="lbl"><b>${esc(p.full_name)}</b><span>${esc(f.name)}</span><span class="lbl-d">${esc(dishName(o.dish_id))}</span>${a ? `<span class="lbl-a">Pazi: ${esc(a)}</span>` : ''}${o.note ? `<span class="lbl-n">${esc(o.note)}</span>` : ''}<small>${shortDate(day)}${slot ? ' · ' + esc(slot) : ''}</small></div>`; }).join(''); }).join('')}</div>`;
   }
 
   // Praćenje: svaka firma tog dana, njen status i sledeći korak.
@@ -593,7 +674,7 @@
     return `<h3 class="h-sub">Praćenje porudžbina</h3>
       <div class="st-sum">${STEPS.map(([k, t]) => `<span class="st st-${k}${cnt(k) ? '' : ' zero'}">${t} <b>${cnt(k)}</b></span>`).join('')}${rows.some(r => r.x.problem) ? `<span class="st st-problem">Problem <b>${rows.filter(r => r.x.problem).length}</b></span>` : ''}
         ${waiting > 1 ? `<button class="btn btn-navy btn-sm" data-act="st-all">Prihvati sve (${waiting})</button>` : ''}</div>
-      <div class="tbl-wrap"><table class="tbl st-tbl"><thead><tr><th>Firma</th><th>Termin</th><th class="num">Obroka</th><th>Status</th><th>Sledeći korak</th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="tbl st-tbl stack"><thead><tr><th>Firma</th><th>Termin</th><th class="num">Obroka</th><th>Status</th><th>Sledeći korak</th></tr></thead><tbody>
       ${rows.map(({ f, x, n, c }) => `<tr class="${x.problem ? 'row-clash' : ''}"><td><b>${esc(f.name)}</b>${c.length ? `<div class="note">${c.length} ${c.length === 1 ? 'otkazan obrok' : 'otkazana obroka'}</div>` : ''}</td>
         <td class="nowrap">${esc(slotOf(f.id, day) || '–')}</td><td class="num">${n}</td>
         <td>${stPill(x.k, x.at)}${x.k === 'dostavljena' && x.s.delivered_by && x.s.delivered_by !== 'restoran' ? `<div class="note">potvrdio: ${esc(x.s.delivered_by)}</div>` : ''}${problemLine(x)}</td>
@@ -636,7 +717,7 @@
     rrCache = { key: t, rows: r.error ? null : r.data || [] };
   }
   function restRatings() {
-    if (rrCache.key !== todayIso()) { if (st.loadErr) return '<p>Ocene nisu mogle da se učitaju.</p>'; loadRR().then(render, e => { st.loadErr = 1; say(rpcErr(e), true); render(); }); return '<p>Učitavam…</p>'; }
+    if (rrCache.key !== todayIso()) { if (st.loadErr) return '<p>Ocene nisu mogle da se učitaju.</p>'; later(loadRR(), e => { st.loadErr = 1; say(rpcErr(e), true); }); return '<p>Učitavam…</p>'; }
     const head = `<div class="p-head"><div><h1>Ocene gostiju</h1><p>Poslednjih 30 dana. Ocene i komentare vidite samo vi; firma i kolege ih ne vide.</p></div><div class="controls"><button class="btn btn-line btn-sm" data-act="rr-refresh">Osveži</button></div></div>`;
     if (rrCache.rows === null) return head + '<div class="panel"><p>Ocenjivanje još nije uključeno.</p></div>';
     const rows = rrCache.rows;
@@ -658,13 +739,13 @@
     const mon = addDays(t, -((t.getDay() + 6) % 7) + 7 * st.week);
     const days = Array.from({ length: 7 }, (_, i) => iso(addDays(mon, i)));
     const label = st.week === 0 ? 'Ova nedelja' : st.week === 1 ? 'Sledeća nedelja' : st.week === -1 ? 'Prošla nedelja' : 'Nedelja od ' + shortDate(days[0]);
-    if (!st.menuKey || st.menuKey !== days[0]) { if (st.loadErr) return '<p>Meni nije mogao da se učita.</p>'; loadWeek(days).then(render, e => { st.loadErr = 1; say(rpcErr(e), true); render(); }); return '<p>Učitavam…</p>'; }
+    if (!st.menuKey || st.menuKey !== days[0]) { if (st.loadErr) return '<p>Meni nije mogao da se učita.</p>'; later(loadWeek(days), e => { st.loadErr = 1; say(rpcErr(e), true); }); return '<p>Učitavam…</p>'; }
     const ed = st.edit;
     return `<div class="p-head"><div><h1>Meni</h1><p>Firme vide jela čim ih unesete. Jelo koje je neko već poručio ne može da se obriše, ali može da mu se promeni naziv.</p></div>
       <div class="controls"><button class="btn btn-line btn-sm" data-act="week" data-d="-1" aria-label="Prethodna nedelja">←</button><b class="wk">${label}<br><span class="note">${shortDate(days[0])} – ${shortDate(days[6])}</span></b><button class="btn btn-line btn-sm" data-act="week" data-d="1" aria-label="Sledeća nedelja">→</button>
       <button class="btn btn-navy btn-sm" data-act="copy-week">Prepiši prethodnu nedelju</button></div></div>
-    ${days.map(ds => { const m = st.weekDishes.filter(x => x.day === ds); return `<div class="panel menu-day"><div class="panel-head"><h2 style="font-size:1.35rem">${longDate(ds)}</h2><span class="note">${m.length ? m.length + ' jela' : 'nema menija'}</span></div>
-      <ul class="rows">${m.map(x => ed === x.id ? `<li class="edit">${dishForm(ds, x)}</li>` : `<li><div><span class="n">${esc(x.name)}${tagHtml(x.tags)}</span>${x.description ? `<div class="d">${esc(x.description)}</div>` : ''}<div class="d">${x.allergens_set ? dishAl(x) + ((x.allergens || []).some(k => DIET.includes(k)) ? ` <span class="dal">· ${(x.allergens || []).filter(k => DIET.includes(k)).map(k => DAL[k]).join(', ')}</span>` : '') : '<span class="clash soft">Alergeni nisu upisani</span>'}</div></div><span class="p">${rsd(x.price)}</span>
+    ${days.map(ds => { const m = st.weekDishes.filter(x => x.day === ds), off = st.weekClosed && st.weekClosed.includes(ds); return `<div class="panel menu-day"><div class="panel-head"><h2 style="font-size:1.35rem">${longDate(ds)}</h2><span class="note">${off ? '<span class="pill lock">Neradan dan</span> ' : ''}${m.length ? m.length + ' jela' : 'nema menija'}${st.weekClosed ? ` · <button class="linkbtn plain" data-act="${off ? 'day-open' : 'day-close'}" data-day="${ds}">${off ? 'Vrati kao radni dan' : 'Označi kao neradan'}</button>` : ''}</span></div>
+      <ul class="rows">${m.map(x => ed === x.id ? `<li class="edit">${dishForm(ds, x)}</li>` : `<li><div><span class="n">${esc(x.name)}${tagHtml(x.tags)}</span>${x.description ? `<div class="d">${esc(x.description)}</div>` : ''}<div class="d">${x.allergens_set ? dishAl(x) + ((x.allergens || []).some(k => DIET.includes(k)) ? ` <span class="dal">· ${(x.allergens || []).filter(k => DIET.includes(k)).map(k => DAL[k]).join(', ')}</span>` : '') : '<span class="clash soft">Alergeni nisu upisani</span>'}${x.max_qty ? `<span class="dal">Najviše ${x.max_qty} porcija dnevno</span>` : ''}</div></div><span class="p">${rsd(x.price)}</span>
         <div class="nowrap"><button class="linkbtn plain" data-act="dish-edit" data-id="${x.id}">Izmeni</button><button class="linkbtn" data-act="dish-del" data-id="${x.id}">Obriši</button></div></li>`).join('')}
       ${ed === 'new-' + ds ? `<li class="edit">${dishForm(ds)}</li>` : ''}</ul>
       ${ed === 'new-' + ds ? '' : `<button class="btn btn-line btn-sm" style="margin-top:12px" data-act="dish-new" data-day="${ds}">+ Dodaj jelo</button>`}</div>`; }).join('')}`;
@@ -676,6 +757,7 @@
       <label>Naziv<input name="name" required maxlength="80" value="${esc(x.name)}"></label>
       <label>Opis<input name="description" maxlength="160" value="${esc(x.description || '')}" placeholder="npr. sa pire krompirom"></label>
       <label>Cena (RSD)<input name="price" type="number" min="0" step="10" required value="${esc(x.price)}"></label>
+      ${st.v8 ? `<label class="wide">Najviše porcija za taj dan (prazno = bez ograničenja)<input name="max_qty" type="number" min="1" step="1" style="max-width:200px" value="${esc(x.max_qty || '')}" placeholder="bez ograničenja"></label>` : ''}
       <fieldset class="alg tags"><legend>Oznake</legend>${TAGS.map(([k, t]) => `<label><input type="checkbox" name="t" value="${k}" ${x.tags.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</fieldset>
       <fieldset class="alg wide"><legend>Jelo sadrži (označite sve, uključujući sos, prilog i hleb koji ide uz jelo)</legend>${boxes('al', x.allergens, DISH_AL)}</fieldset>
       <fieldset class="alg wide"><legend>Može sadržati tragove (ista friteza, daska, ulje)</legend>${boxes('tr', x.traces, DISH_AL.filter(([k]) => !DIET.includes(k)))}</fieldset>
@@ -686,6 +768,8 @@
   async function loadWeek(days) {
     const { data, error } = await sb.from('dishes').select('*').gte('day', days[0]).lte('day', days[6]).order('day').order('sort').order('created_at');
     if (error) throw error;
+    const cd = await sb.from('closed_days').select('day').gte('day', days[0]).lte('day', days[6]);   // db/008
+    st.weekClosed = cd.error ? null : (cd.data || []).map(x => x.day);
     st.weekDishes = data; st.menuKey = days[0]; st.weekDays = days;
   }
 
@@ -694,7 +778,7 @@
     if (sel) return firmDetail(sel);
     const staff = D.people.filter(p => p.role === 'restaurant' && !gone(p));
     return `<div class="p-head"><div><h1>Firme</h1><p>Otvorite firmu, napravite nalog njenom administratoru i pošaljite mu podatke za prijavu.</p></div></div>
-    <div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Firma</th><th>Ko poručuje</th><th>Plaćanje</th><th class="num">Ljudi</th><th class="num">Danas + 13 dana</th><th></th></tr></thead><tbody>
+    <div class="panel"><div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Firma</th><th>Ko poručuje</th><th>Plaćanje</th><th class="num">Ljudi</th><th class="num">Danas + 13 dana</th><th><span class="sr">Radnje</span></th></tr></thead><tbody>
       ${D.firms.map(f => `<tr class="${f.active ? '' : 'off'}"><td><b>${esc(f.name)}</b>${f.address ? `<div class="note">${esc(f.address)}</div>` : ''}</td><td>${f.mode === 'self' ? 'Svako za sebe' : 'Administrator'}</td>
         <td>${f.payment === 'preplata' ? 'Preplata' + (f.discount_pct ? ' −' + f.discount_pct + '%' : '') : 'Faktura' + (f.payment_days ? ', ' + f.payment_days + ' dana' : '')}</td><td class="num">${myFirmPeople(f.id).length}</td>
         <td class="num">${sumQty(D.orders.filter(o => o.firm_id === f.id))}</td><td class="num"><button class="btn btn-line btn-sm" data-act="firm-open" data-id="${f.id}">Otvori</button></td></tr>`).join('') || '<tr><td colspan="6">Još nema firmi.</td></tr>'}
@@ -728,14 +812,37 @@
   }
 
   function restBilling() {
-    if (!monthReady()) { if (st.loadErr) return '<p>Obračun nije mogao da se učita.</p>'; loadMonth().then(render, e => { st.loadErr = 1; say(rpcErr(e), true); render(); }); return '<p>Učitavam…</p>'; }
-    const os = monthCache.orders;
-    const rows = D.firms.map(f => { const fo = os.filter(o => o.firm_id === f.id); return { f, n: sumQty(fo), full: sumAmt(fo, null), pay: sumAmt(fo, f) }; }).filter(r => r.n);
-    return `<div class="p-head"><div><h1>Obračun</h1><p>Za fakture i proveru preplate. Cena je ona koja je važila kad je obrok poručen.</p></div><div class="controls">${monthPick()}</div></div>
-    <div class="panel">${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Firma</th><th>Plaćanje</th><th class="num">Obroka</th><th class="num">Po cenovniku</th><th class="num">Za naplatu</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${esc(r.f.name)}</td><td>${r.f.payment === 'preplata' ? 'Preplata' + (r.f.discount_pct ? ' −' + r.f.discount_pct + '%' : '') : 'Faktura' + (r.f.payment_days ? ', ' + r.f.payment_days + ' dana' : '')}</td><td class="num">${r.n}</td><td class="num">${rsd(r.full)}</td><td class="num"><b>${rsd(r.pay)}</b></td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="2">Ukupno</td><td class="num">${rows.reduce((a, r) => a + r.n, 0)}</td><td class="num">${rsd(rows.reduce((a, r) => a + r.full, 0))}</td><td class="num">${rsd(rows.reduce((a, r) => a + r.pay, 0))}</td></tr></tfoot></table></div>`
+    if (!monthReady()) return monthWait('Obračun');
+    const bf = st.billFirm && firmById(st.billFirm);
+    if (bf) return firmBilling(bf);
+    const os = monthCache.orders, locks = monthCache.locks || [], past = monthPast() && st.v8;
+    const rows = D.firms.map(f => { const fo = os.filter(o => o.firm_id === f.id), l = locks.find(x => x.firm_id === f.id); return { f, l, n: sumQty(fo), full: sumAmt(fo, null), pay: l ? l.amount_due : sumAmt(fo, f) }; }).filter(r => r.n || r.l);
+    return `<div class="p-head"><div><h1>Obračun</h1><p>Za fakture i proveru preplate. Cena je ona koja je važila kad je obrok poručen. Otvorite firmu za obračun po danima i po osobama, tabelu za knjigovodstvo i uplate.</p></div><div class="controls">${monthPick()}</div></div>
+    <div class="panel">${rows.length ? `<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Firma</th><th>Plaćanje</th><th class="num">Obroka</th><th class="num">Po cenovniku</th><th class="num">Za naplatu</th><th>Mesec</th><th><span class="sr">Radnje</span></th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(r.f.name)}</td><td>${r.f.payment === 'preplata' ? 'Preplata' + (r.f.discount_pct ? ' −' + r.f.discount_pct + '%' : '') : 'Faktura' + (r.f.payment_days ? ', ' + r.f.payment_days + ' dana' : '')}</td><td class="num">${r.n}</td><td class="num">${rsd(r.full)}</td><td class="num"><b>${rsd(r.pay)}</b></td>
+        <td>${r.l ? '<span class="pill lock">Zaključen</span>' : '<span class="note">otvoren</span>'}</td>
+        <td class="num nowrap"><button class="btn btn-line btn-sm" data-act="bill-open" data-firm="${r.f.id}">Otvori</button>${r.l ? `<button class="linkbtn plain" data-act="unlock" data-firm="${r.f.id}">Otključaj</button>` : past ? `<button class="linkbtn plain" data-act="lock" data-firm="${r.f.id}">Zaključi</button>` : ''}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Ukupno</td><td></td><td class="num">${rows.reduce((a, r) => a + r.n, 0)}</td><td class="num">${rsd(rows.reduce((a, r) => a + r.full, 0))}</td><td class="num">${rsd(rows.reduce((a, r) => a + r.pay, 0))}</td><td></td><td></td></tr></tfoot></table></div>`
       : '<p>U ovom mesecu nema porudžbina.</p>'}</div>`;
+  }
+
+  /* ---------- dnevnik izmena (db/008): ko je i kada upisao, promenio ili obrisao obrok ---------- */
+  let logCache = { key: null };
+  function logBlock(fid, day) {
+    if (!st.v8) return '';
+    if (!st.open.log) return '<p class="log-btn"><button class="linkbtn plain" data-act="log-open">Prikaži ko je šta menjao za ovaj dan</button></p>';
+    const key = (fid || '') + '|' + day;
+    if (logCache.key !== key) {
+      later((async () => { let q = sb.from('order_log').select('*').eq('day', day); if (fid) q = q.eq('firm_id', fid); const { data, error } = await q.order('at', { ascending: false }).limit(300); if (error) throw error; logCache = { key, rows: data }; })(), () => { logCache = { key, rows: null }; });
+      return '<p class="note log-btn">Učitavam izmene…</p>';
+    }
+    const rows = logCache.rows;
+    if (!rows) return '<p class="note log-btn">Izmene nisu mogle da se učitaju.</p>';
+    const n = (d, q) => esc(d || '') + (q > 1 ? ' × ' + q : '');
+    const what = r => r.action === 'novo' ? 'poručeno: ' + n(r.dish_name, r.qty) : r.action === 'brisanje' ? 'obrisano: ' + n(r.old_dish_name, r.old_qty) : r.dish_name !== r.old_dish_name ? n(r.old_dish_name, 1) + ' → ' + n(r.dish_name, r.qty) : esc(r.dish_name || '') + ': ' + r.old_qty + ' → ' + r.qty;
+    return `<h3 class="h-sub">Izmene za ovaj dan · ${rows.length}${rows.length === 300 ? '+' : ''} <button class="linkbtn plain" data-act="log-open">Sakrij</button></h3>
+      ${rows.length ? `<div class="tbl-wrap"><table class="tbl stack log-tbl"><thead><tr><th>Kada</th>${fid ? '' : '<th>Firma</th>'}<th>Ko je upisao</th><th>Za koga</th><th>Šta</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td class="nowrap">${dt(r.at)}</td>${fid ? '' : `<td>${esc((firmById(r.firm_id) || {}).name || '')}</td>`}<td>${esc(r.actor_name || 'sistem')}</td><td>${esc(r.person_name || 'bez imena')}</td><td>${what(r)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Za ovaj dan još nema izmena.</p>'}`;
   }
 
   function restSettings() {
@@ -744,6 +851,10 @@
       <label>Jelo se menja do (sat, dan pre isporuke)<input name="order_cutoff_hour" type="number" min="0" max="23" value="${settings.order_cutoff_hour}"></label>
       <label>Termin dostave se menja do (sat, dan pre isporuke)<input name="slot_cutoff_hour" type="number" min="0" max="23" value="${settings.slot_cutoff_hour}"></label>
       <label>Termini dostave (jedan u redu)<textarea name="slots" rows="7">${esc(settings.slots.join('\n'))}</textarea></label>
+      ${st.v8 ? `<h2 style="font-size:1.3rem;margin-top:10px">Sajt</h2>
+      <label>Obaveštenje u traci na vrhu sajta (npr. praznično radno vreme)<input name="notice" maxlength="200" value="${esc(settings.notice || '')}" placeholder="prazno = nema obaveštenja"></label>
+      <label>Obaveštenje se vidi zaključno sa (prazno = dok ga ne obrišete)<input name="notice_until" type="date" value="${esc(settings.notice_until || '')}"></label>
+      <label class="check"><input type="checkbox" name="public_menu" ${settings.public_menu ? 'checked' : ''}> Prikaži meni ove nedelje na strani Ketering (nazivi jela, bez cena)</label>` : ''}
       <button class="btn btn-navy btn-sm" type="submit">Sačuvaj</button></form></div>
     <div class="panel">${passwordForm()}</div>`;
   }
@@ -753,6 +864,10 @@
     const y = window.scrollY, wk = $('.week', P), sx = wk ? wk.scrollLeft : 0;
     const html = !me ? loginView() : me.role === 'restaurant' ? restaurantView() : me.role === 'admin' ? adminView() : employeeView();
     P.innerHTML = html;
+    // Na telefonu se široke tabele slažu u kartice; svako polje dobija naziv svoje kolone.
+    $$('table.stack', P).forEach(tb => { const hs = $$('thead th', tb).map(th => th.textContent.trim()); $$('tbody tr, tfoot tr', tb).forEach(tr => [...tr.children].forEach((td, i) => { if (td.colSpan === 1 && hs[i]) td.dataset.l = hs[i]; })); });
+    $$('.tbl-wrap', P).forEach(w => { if (w.scrollWidth > w.clientWidth + 1) { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Tabela koja se pomera u stranu'); } });
+    const nav = $('.p-tabs', P), cur = nav && $('[aria-current="page"]', nav); if (cur) nav.scrollLeft = cur.offsetLeft - 24;
     const wk2 = $('.week', P); if (wk2) { wk2.scrollLeft = sx; const cur = $('.day[aria-pressed="true"]', wk2); if (cur && !sx) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     window.scrollTo(0, y);
     st.msg = null; st.err = null;
@@ -763,8 +878,9 @@
   async function act(fn, okMsg) {
     if (st.busy) return;
     st.busy = true; P.setAttribute('aria-busy', 'true');
-    try { await fn(); if (okMsg) say(okMsg); } catch (e) { say(rpcErr(e), true); }
+    try { const r = await fn(); if (typeof r === 'string' || okMsg) say(typeof r === 'string' ? r : okMsg); } catch (e) { say(rpcErr(e), true); }
     st.busy = false; P.removeAttribute('aria-busy');
+    logCache.key = null; payCache.key = null;
     try { await loadCore(); } catch (e) { }
     render();
   }
@@ -774,7 +890,7 @@
   P.addEventListener('click', async e => {
     const t = e.target.closest('button, a[data-act]'); if (!t) return;
     const a = t.dataset.act;
-    if (t.dataset.tab) { st.loadErr = 0; st.tab = t.dataset.tab; st.firm = null; st.edit = null; window.scrollTo(0, 0); return render(); }
+    if (t.dataset.tab) { st.loadErr = 0; st.tab = t.dataset.tab; st.firm = null; st.edit = null; st.billFirm = null; window.scrollTo(0, 0); return render(); }
     if (t.dataset.day && !a) { st.day = t.dataset.day; return render(); }
     if (t.dataset.mode) return act(() => rpc('set_firm_mode', { p_mode: t.dataset.mode }), t.dataset.mode === 'self' ? 'Sada svako bira za sebe.' : 'Sada vi poručujete za sve.');
     if (t.dataset.step) {
@@ -783,13 +899,59 @@
     }
     if (!a) return;
     if (a === 'logout') {
-      const dv = sess && sess.device; keep(null); me = null; firm = null; Object.assign(st, { tab: null, day: null, week: 0, month: null, cred: null, open: {}, firm: null, edit: null, menuKey: null }); monthCache.key = null; render();
+      const dv = sess && sess.device; keep(null); me = null; firm = null; Object.assign(st, { tab: null, day: null, week: 0, month: null, cred: null, open: {}, firm: null, edit: null, menuKey: null, billFirm: null }); monthCache.key = null; render();
       if (dv) fetch('/api/ulaz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: dv, logout: true }) }).catch(() => { });
       return;
     }
     if (a === 'copy') { try { await navigator.clipboard.writeText(t.dataset.text); say('Kopirano.'); } catch (x) { say('Kopiranje nije uspelo; označite tekst i kopirajte ručno.', true); } return render(); }
     if (a === 'refresh') return act(async () => { });
     if (a === 'print') return window.print();
+    if (a === 'labels') { document.documentElement.classList.add('print-labels'); window.print(); return; }
+    if (a === 'log-open') { st.open.log = !st.open.log; return render(); }
+    if (a === 'approve') return act(() => rpc('approve_person', { p_person: t.dataset.person }), 'Nalog je odobren. Osoba sada može da poručuje.');
+    if (a === 'reject') {
+      const p = personById(t.dataset.person);
+      if (!confirm('Odbiti prijavu: ' + p.full_name + '? Nalog se gasi i ta osoba ne može da uđe u portal.')) return;
+      return act(() => api('nalog', { action: 'deactivate', person_id: p.id }), 'Prijava je odbijena.');
+    }
+    if (a === 'bill-open') { st.billFirm = t.dataset.firm; window.scrollTo(0, 0); return render(); }
+    if (a === 'bill-close') { st.billFirm = null; return render(); }
+    if (a === 'csv') return csvDownload(firmById(t.dataset.firm));
+    if (a === 'lock') {
+      const f = firmById(t.dataset.firm);
+      if (!confirm('Zaključiti ' + MONTHS[Number(st.month.slice(5)) - 1] + ' za firmu ' + f.name + '? Iznosi se zamrzavaju, a obroci tog meseca više ne mogu da se menjaju dok mesec ne otključate.')) return;
+      return act(async () => { await rpc('lock_month', { p_firm: f.id, p_month: st.month + '-01' }); monthCache.key = null; }, 'Mesec je zaključen.');
+    }
+    if (a === 'unlock') {
+      if (!confirm('Otključati mesec? Iznosi se ponovo računaju po trenutnom popustu firme.')) return;
+      return act(async () => { await rpc('unlock_month', { p_firm: t.dataset.firm, p_month: st.month + '-01' }); monthCache.key = null; }, 'Mesec je otključan.');
+    }
+    if (a === 'pay-del') {
+      if (!confirm('Obrisati ovu uplatu?')) return;
+      return act(async () => { const { error } = await sb.from('payments').delete().eq('id', t.dataset.id); if (error) throw error; }, 'Uplata je obrisana.');
+    }
+    if (a === 'day-close') {
+      const n = sumQty(D.orders.filter(o => o.day === t.dataset.day));
+      if (n && !confirm('Za taj dan već ima ' + obr(n) + '. Firme ga više neće videti u ponudi, a poručeni obroci ostaju dok ih ne obrišete. Nastaviti?')) return;
+      return act(async () => { const { error } = await sb.from('closed_days').upsert({ day: t.dataset.day }); if (error) throw error; st.menuKey = null; }, 'Dan je označen kao neradan. Firme ga ne vide u ponudi.');
+    }
+    if (a === 'day-open') return act(async () => { const { error } = await sb.from('closed_days').delete().eq('day', t.dataset.day); if (error) throw error; st.menuKey = null; }, 'Dan je ponovo radni.');
+    if (a === 'repeat-week') return act(async () => {
+      const days = dayList().filter(d => orderOpen(d) && !personOrder(me.id, d)), back = d => iso(addDays(fromIso(d), -7));
+      const { data: os, error } = await sb.from('orders').select('day,dish_id').eq('employee_id', me.id).in('day', days.map(back));
+      if (error) throw error;
+      if (!os || !os.length) throw new Error('Prošle nedelje niste imali obroke za ove dane.');
+      const ds = (await sb.from('dishes').select('id,name').in('id', os.map(o => o.dish_id))).data || [];
+      let n = 0, skip = 0;
+      for (const d of days) {
+        const o = os.find(x => x.day === back(d)); if (!o) continue;
+        const nm = (ds.find(x => x.id === o.dish_id) || {}).name, x = dishesOf(d).find(y => y.name === nm);
+        if (!x || clash(me, x).hard.length || leftOf(x, 0) === 0) { skip++; continue; }
+        try { await rpc('set_person_order', { p_person: null, p_day: d, p_dish: x.id, p_note: '' }); n++; } catch (e) { skip++; }
+      }
+      if (!n) throw new Error('Nijedno jelo od prošle nedelje nije u ponudi za ove dane. Izaberite ručno.');
+      return 'Upisano: ' + obr(n) + '.' + (skip ? ' Za ' + skip + (skip === 1 ? ' dan' : ' dana') + ' istog jela nema u ponudi, pa izaberite ručno.' : '') + ' Proverite izbor po danima.';
+    });
     if (a === 'st') {
       const step = t.dataset.st, msg = { accept: 'Porudžbina je prihvaćena.', prep: 'Porudžbina je u pripremi.', sent: 'Porudžbina je na putu.', delivered: 'Dostava je potvrđena.', resolve: 'Problem je označen kao rešen.', undo: 'Korak je vraćen.' }[step];
       return act(() => rpc('set_day_status', { p_firm: t.dataset.firm || null, p_day: st.day, p_step: step, p_note: null }), msg);
@@ -810,7 +972,7 @@
     }
     if (a === 'deactivate') {
       const p = personById(t.dataset.person);
-      if (!confirm('Ugasiti nalog: ' + p.full_name + '? Više ne može da se prijavi, a njegovi obroci od sutra se brišu.')) return;
+      if (!confirm('Ugasiti nalog: ' + p.full_name + '? Više ne može da se prijavi. Brišu se obroci za dane koji još nisu zaključani; dani kojima je rok prošao ostaju.')) return;
       return act(() => api('nalog', { action: 'deactivate', person_id: p.id }), 'Nalog je ugašen.');
     }
     if (a === 'delete') {
@@ -842,7 +1004,7 @@
         const { data, error } = await sb.from('dishes').select('*').gte('day', prevA).lte('day', prevB);
         if (error) throw error;
         const filled = new Set(st.weekDishes.map(x => x.day));
-        const rows = data.filter(x => !filled.has(iso(addDays(fromIso(x.day), 7)))).map(x => ({ day: iso(addDays(fromIso(x.day), 7)), name: x.name, description: x.description, price: x.price, tags: x.tags, sort: x.sort, allergens: x.allergens, traces: x.traces, ingredients: x.ingredients, allergens_set: x.allergens_set }));
+        const rows = data.filter(x => !filled.has(iso(addDays(fromIso(x.day), 7)))).map(x => Object.assign({ day: iso(addDays(fromIso(x.day), 7)), name: x.name, description: x.description, price: x.price, tags: x.tags, sort: x.sort, allergens: x.allergens, traces: x.traces, ingredients: x.ingredients, allergens_set: x.allergens_set }, st.v8 ? { max_qty: x.max_qty } : {}));
         if (!rows.length) throw new Error(data.length ? 'Svi dani ove nedelje već imaju meni.' : 'Prethodna nedelja nema meni.');
         const r = await sb.from('dishes').insert(rows); if (r.error) throw r.error;
         st.menuKey = null;
@@ -861,6 +1023,7 @@
     if (t.dataset.person && t.tagName === 'SELECT') { const o = personOrder(t.dataset.person, st.day);
       const pp = personById(t.dataset.person), cc = t.value ? clash(pp, dishById(t.value)) : { hard: [] };
       if (cc.hard.length && !confirm(pp.full_name + ': ovo jelo ' + clashText({ hard: cc.hard, soft: [] }) + ', a to je na spisku alergena te osobe.\n\nDa li ipak da ga poručim?')) return render(); return act(() => rpc('set_person_order', { p_person: t.dataset.person, p_day: st.day, p_dish: t.value || null, p_note: o ? o.note : null })); }
+    if (t.dataset.qty) return act(() => rpc('set_bulk_qty', { p_day: st.day, p_dish: t.dataset.qty, p_qty: Math.max(0, Math.min(500, Math.round(Number(t.value) || 0))) }));
     if (t.id === 'slot' && t.value) return act(() => rpc('set_delivery', { p_day: st.day, p_slot: t.value }), 'Termin dostave je sačuvan.');
     if (t.id === 'defSlot' && t.value) return act(() => rpc('set_default_slot', { p_slot: t.value }), 'Sačuvano.');
     if (t.id === 'monthSel') { st.loadErr = 0; st.month = t.value; monthCache.key = null; return render(); }
@@ -872,7 +1035,8 @@
     if (f.id === 'loginForm' || f.id === 'pinForm' || f.id === 'regForm') {
       const btn = $('button[type=submit]', f); btn.dataset.txt = btn.textContent; btn.disabled = true; btn.textContent = 'Samo trenutak…';
       try {
-        if (!/^\d{4}$/.test(v('pin'))) throw new Error('PIN ima tačno 4 cifre.');
+        const need = f.id === 'pinForm' ? Number(f.dataset.len) || 4 : 4;
+        if (f.id === 'loginForm' ? !/^\d{4,6}$/.test(v('pin')) : !new RegExp('^\\d{' + need + '}$').test(v('pin'))) throw new Error(f.id === 'loginForm' ? 'PIN ima 4 cifre (nalog restorana 6).' : 'PIN ima tačno ' + (need === 6 ? '6 cifara.' : '4 cifre.'));
         if (f.id === 'pinForm' && v('pin') !== v('pin2')) throw new Error('PIN-ovi se ne poklapaju. Upišite isti PIN dva puta.');
         const r = f.id === 'pinForm' ? await api('ulaz', { t: v('t'), pin: v('pin') })
           : f.id === 'regForm' ? await api('registracija', { kod: v('kod'), full_name: v('full_name'), phone: v('phone'), pin: v('pin') })
@@ -884,6 +1048,11 @@
       const n = Number(fd.get('stars')) || null;
       if (!n && !v('comment')) { say('Izaberite zvezdice ili napišite komentar.', true); return render(); }
       return act(() => rpc('rate_meal', { p_day: f.dataset.day, p_stars: n, p_comment: v('comment') }).then(() => { rateCache.key = null; }), 'Hvala! Kuvar je dobio vašu ocenu.');
+    }
+    if (f.id === 'payForm') {
+      const amt = Math.round(Number(v('amount')) || 0);
+      if (!amt) { say('Upišite iznos uplate.', true); return render(); }
+      return act(async () => { const { error } = await sb.from('payments').insert({ firm_id: f.dataset.firm, paid_on: v('paid_on') || todayIso(), amount: amt, note: v('note') || null, created_by: me.id }); if (error) throw error; }, 'Uplata je upisana.');
     }
     if (f.id === 'problemForm') return act(async () => { await rpc('set_day_status', { p_firm: null, p_day: st.day, p_step: 'problem', p_note: v('note') }); st.open.problem = false; }, 'Restoran je dobio vašu poruku.');
     if (f.classList.contains('alg-form')) {
@@ -920,6 +1089,7 @@
     }
     if (f.classList.contains('dish-form')) {
       const row = { day: f.dataset.day, name: v('name'), description: v('description') || null, price: Math.max(0, Math.round(Number(v('price')) || 0)), tags: fd.getAll('t'), allergens: fd.getAll('al'), traces: fd.getAll('tr').filter(k => !fd.getAll('al').includes(k)), ingredients: v('ingredients') || null, allergens_set: true };
+      if (st.v8) row.max_qty = Number(v('max_qty')) > 0 ? Math.round(Number(v('max_qty'))) : null;
       return act(async () => {
         const q = f.dataset.id ? sb.from('dishes').update(row).eq('id', f.dataset.id) : sb.from('dishes').insert(Object.assign(row, { sort: st.weekDishes.filter(x => x.day === row.day).length }));
         const { error } = await q; if (error) throw error;
@@ -929,11 +1099,14 @@
     if (f.id === 'setForm') {
       const slots = String(fd.get('slots')).split('\n').map(s => s.trim()).filter(Boolean);
       return act(async () => {
-        const { error } = await sb.from('settings').update({ order_cutoff_hour: Number(v('order_cutoff_hour')), slot_cutoff_hour: Number(v('slot_cutoff_hour')), slots, updated_at: new Date().toISOString() }).eq('id', 1);
+        const { error } = await sb.from('settings').update(Object.assign({ order_cutoff_hour: Number(v('order_cutoff_hour')), slot_cutoff_hour: Number(v('slot_cutoff_hour')), slots, updated_at: new Date().toISOString() },
+          st.v8 ? { notice: v('notice') || null, notice_until: v('notice_until') || null, public_menu: fd.get('public_menu') === 'on' } : {})).eq('id', 1);
         if (error) throw error;
       }, 'Podešavanja su sačuvana.');
     }
   });
+
+  window.addEventListener('afterprint', () => document.documentElement.classList.remove('print-labels'));
 
   /* ---------- početak ---------- */
   async function start() {
