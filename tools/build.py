@@ -13,6 +13,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 LIVE = '--live' in sys.argv
 SITE = 'https://kod-cesme.vercel.app'      # promeniti kad se prebaci domen
 TEL, TEL_TXT, TEL_INT = '+38163457966', '063 457 966', '+381 63 457 966'
+PRIVATNOST_IZMENA = '18. decembar 2026'   # menja se samo kad se promeni tekst strane /privatnost
 ANALYTICS = True      # Vercel Web Analytics (brojanje poseta bez kolačića); uključeno u Vercel projektu 18. 12. 2026.
 MAIL = 'restorankodcesme@gmail.com'
 MAPS = 'https://maps.app.goo.gl/VH5N378zyH3riDam6'
@@ -215,9 +216,9 @@ def pocetna():
         tag = tag.replace(' src="', ' data-src="').replace(' srcset="', ' data-srcset="').replace(' loading="lazy"', '')
         rest += '\n          ' + tag
     gal = [('g-mesna-plata', 'Mesna plata sa prilozima'), ('g-cevapi-supa', 'Ćevapi na kajmaku i pileća supa'),
-           ('g-pastrmka', 'Pastrmka sa blitvom i krompirom'), ('g-brusketi', 'Brusketi sa pečenom paprikom i pršutom'),
-           ('g-spagete', 'Špagete bolonjeze'), ('g-hleb-predjela', 'Domaći hleb i topla predjela'),
-           ('g-pita-jabuka', 'Pita od jabuka. Sladoled se topi, ali ne čeka dugo.'), ('g-domaci-kolac', 'Domaći kolač, tek izvađen iz rerne')]
+           ('g-pastrmka', 'File pastrmke na žaru'), ('g-brusketi', 'Brusketi sa pečenom paprikom i pršutom'),
+           ('g-spagete', 'Bolonjeze'), ('g-hleb-predjela', 'Domaći hleb i topla predjela'),
+           ('g-pita-jabuka', 'Fini kolač sa jabukama. Sladoled se topi, ali ne čeka dugo.'), ('g-domaci-kolac', 'Domaći kolač, tek izvađen iz rerne')]
     vec_gore = {'g-mesna-plata', 'g-cevapi-supa', 'g-brusketi', 'g-hleb-predjela'}   # ista jela su već u krugu na vrhu strane
     gal_html = '\n        '.join(f'<figure class="reveal{" dup" if n in vec_gore else ""}">{pic(n, c, "(max-width:860px) 46vw, 260px")}<figcaption>{c}</figcaption></figure>' for n, c in gal)
     ld = {
@@ -285,14 +286,31 @@ def pocetna():
     <div class="wrap">
       <div class="center-head">
         <h2>Po čemu nas pamte</h2>
-        <p>Tri jela o kojima gosti pišu recenzije. Jedno je dobilo i savet za cimet.</p>
+        <p>Tri jela koja bismo vam prva preporučili.</p>
       </div>
       <div class="feature">
-        <figure>{pic('tanjir-rol', 'Zlatiborski rol na pire krompiru', '(max-width:760px) 300px, 320px', 'cut')}<figcaption><h3>Zlatiborski rol</h3><span>Punjeni rolovani svinjski šol sa pire krompirom u sosu od kajmaka</span><b>990 RSD</b></figcaption></figure>
-        <figure>{pic('tanjir-pastrmka', 'File pastrmke na žaru sa dalmatinskim varivom', '(max-width:760px) 300px, 320px', 'cut')}<figcaption><h3>File pastrmke na žaru</h3><span>Sa dalmatinskim varivom</span><b>1.450 RSD</b></figcaption></figure>
-        <figure>{pic('tanjir-kolac', 'Fini kolač sa jabukama i sladoledom od vanile', '(max-width:760px) 300px, 320px', 'cut')}<figcaption><h3>Fini kolač sa jabukama</h3><span>Topao, sa kuglom sladoleda od vanile. O cimetu se još razmišlja.</span><b>350 RSD</b></figcaption></figure>
+        <figure>{pic('t-rol', 'Zlatiborski rol na pire krompiru', '(max-width:760px) 250px, 280px', 'ring')}<figcaption><h3>Zlatiborski rol</h3><span>Punjeni rolovani svinjski šol sa pire krompirom u sosu od kajmaka</span><b>990 RSD</b></figcaption></figure>
+        <figure>{pic('t-pastrmka', 'File pastrmke na žaru sa dalmatinskim varivom', '(max-width:760px) 250px, 280px', 'ring')}<figcaption><h3>File pastrmke na žaru</h3><span>Sa dalmatinskim varivom</span><b>1.450 RSD</b></figcaption></figure>
+        <figure>{pic('t-kolac', 'Fini kolač sa jabukama i sladoledom od vanile', '(max-width:760px) 250px, 280px', 'ring')}<figcaption><h3>Fini kolač sa jabukama</h3><span>Topao, sa kuglom sladoleda od vanile</span><b>350 RSD</b></figcaption></figure>
       </div>
       <p class="center-cta"><a class="btn btn-ghost" href="/jelovnik">Pogledajte ceo jelovnik</a></p>
+    </div>
+  </section>
+
+  <section class="stone dokaz" id="gosti">
+    <div class="wrap">
+      <div class="dokaz-head">
+        <div><h2>Šta kažu gosti</h2><p class="dokaz-sub">Recenzije sa našeg Google profila, doslovno, i sa sve slovima bez kvačica. Nismo ništa ispravljali, čak ni savet za cimet.</p></div>
+        <a class="ocena" href="{MAPS}" target="_blank" rel="noopener">
+          <b><span class="sr">Ocena </span>4,9<span class="sr"> od 5,</span></b>
+          <span><span class="zvezde" aria-hidden="true">★★★★★</span><small>97 recenzija na Google-u</small></span>
+        </a>
+      </div>
+      <div class="recenzije" id="recenzije">
+        {recenzije()}
+      </div>
+      <p class="rec-more"><button class="btn btn-line" type="button" id="recMore" aria-controls="recenzije">Još recenzija</button></p>
+      <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Pogledajte sve recenzije</a><a class="btn btn-line" href="{RECENZIJA}" target="_blank" rel="noopener">Napišite i vi jednu</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
     </div>
   </section>
 
@@ -317,12 +335,11 @@ def pocetna():
       <div>
         <h2>Kamen, drvo i kuhinja koja ne žuri</h2>
         <p>Kod Česme se ne kuva na brzinu. Kuvar Bojan radi sa jednostavnim stvarima: svežim mesom, svežim povrćem i strpljenjem, kog u kuhinji nikad nije previše.</p>
-        <p>Sve što stigne na sto napravljeno je ovde, kod nas. Zato jela ne slikate zbog Instagrama, nego zato što ćete sutra nekome pričati o njima.</p>
+        <p>Sve što stigne na sto napravljeno je ovde, kod nas. Slikajte slobodno, ali dok je toplo.</p>
         {ceka('vaš tekst za ovaj deo: odakle ime „Kod Česme“, ko kuva i otkad, šta je posebno. Do tada stoji privremeni tekst.')}
         <dl class="facts">
           <div><dt>Kuva</dt><dd>Bojan</dd></div>
           <div><dt>Gde smo</dt><dd>Stari put 72A, Bela Zemlja</dd></div>
-          <div><dt>Radimo</dt><dd>Ponedeljak do subote. Nedeljom se i mi odmaramo.</dd></div>
         </dl>
       </div>
     </div>
@@ -343,23 +360,6 @@ def pocetna():
       <div class="galerija">
         {gal_html}
       </div>
-    </div>
-  </section>
-
-  <section class="stone dokaz" id="gosti">
-    <div class="wrap">
-      <div class="dokaz-head">
-        <div><h2>Šta kažu gosti</h2><p class="dokaz-sub">Recenzije sa našeg Google profila, doslovno, i sa sve slovima bez kvačica. Nismo ništa ispravljali, čak ni savet za cimet.</p></div>
-        <a class="ocena" href="{MAPS}" target="_blank" rel="noopener">
-          <b><span class="sr">Ocena </span>4,9<span class="sr"> od 5,</span></b>
-          <span><span class="zvezde" aria-hidden="true">★★★★★</span><small>97 recenzija na Google-u</small></span>
-        </a>
-      </div>
-      <div class="recenzije" id="recenzije">
-        {recenzije()}
-      </div>
-      <p class="rec-more"><button class="btn btn-line" type="button" id="recMore" aria-controls="recenzije">Još recenzija</button></p>
-      <p class="dokaz-links"><a class="btn btn-navy" href="{MAPS}" target="_blank" rel="noopener">Pogledajte sve recenzije</a><a class="btn btn-line" href="{RECENZIJA}" target="_blank" rel="noopener">Napišite i vi jednu</a><a class="btn btn-line" href="{INSTA}" target="_blank" rel="noopener">Instagram @kodcesme_restaurant</a></p>
     </div>
   </section>
 
@@ -491,7 +491,7 @@ def ketering():
     </div>
   </section>
   <section class="paper tight">
-    <div class="wrap two">
+    <div class="wrap two{' solo' if LIVE else ''}">
       <div>
         <h2 class="h-sec">Pravila ukratko</h2>
         <table class="rules">
@@ -504,11 +504,10 @@ def ketering():
           <tr><th>Praćenje</th><td>U portalu vidite kad je porudžbina prihvaćena, u pripremi, na putu i dostavljena</td></tr>
         </table>
       </div>
-      <div>
+      <div id="katKol"{' hidden' if LIVE else ''}>
         <h2 class="h-sec">Meni ove nedelje</h2>
         {ceka('pravi nedeljni meni keteringa (jela po danima). Primer koji je ovde stajao je uklonjen.', 'blok', 'div')}
-        <div class="kat-meni" id="katMeni" hidden></div>
-        <p class="lead" id="katLead">Meni se menja svake nedelje, da ne biste u četvrtak jeli ponedeljak. Šaljemo ga uz ponudu. Pošaljite upit ispod ili pozovite <a href="tel:{TEL}">{TEL_TXT}</a>.</p>
+        <div class="kat-meni" id="katMeni"></div>
       </div>
     </div>
   </section>
@@ -516,7 +515,7 @@ def ketering():
     <div class="wrap two">
       <div>
         <h2>Zatražite ponudu</h2>
-        <p class="lead">Recite nam koliko vas je i gde ste. Mi vama cenu po obroku i predlog termina dostave.</p>
+        <p class="lead">Recite nam koliko vas je i gde ste. Mi vama cenu po obroku, predlog termina dostave i meni koji se menja svake nedelje, da ne biste u četvrtak jeli ponedeljak.</p>
         <p class="upit-tel">Brže je telefonom: <a href="tel:{TEL}"><b>{TEL_TXT}</b></a></p>
         <div class="upit-extra">
           {ceka('fotografija upakovanog obroka za ketering', 'foto f3', 'div')}
@@ -702,7 +701,7 @@ def privatnost():
       <p>Dok vaša firma poručuje kod nas. Kad vam administrator firme ili restoran ugasi nalog, više ne možete da se prijavite. Na vaš zahtev restoran briše ime, telefon, alergene i napomene; obroci koji su već isporučeni ostaju u obračunu firme, bez vašeg imena.</p>
       <h2>Vaša prava</h2>
       <p>Možete da tražite uvid u svoje podatke, ispravku ili brisanje, i da povučete pristanak za podatke o alergijama (tako što ih obrišete u delu „Moji podaci“ ili nam se javite). Ako smatrate da podatke ne čuvamo kako treba, možete se obratiti Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti.</p>
-      <p class="note">Poslednja izmena: {datetime.date.today().day}. {['januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'][datetime.date.today().month - 1]} {datetime.date.today().year}.</p>
+      <p class="note">Poslednja izmena: {PRIVATNOST_IZMENA}.</p>
     </div>
   </section>
 </main>

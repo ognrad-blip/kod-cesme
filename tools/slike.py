@@ -61,6 +61,13 @@ def photo(src, name, ratio=None, cy=0.5, widths=(400, 640, 900, 1200), q=80):
     print(name, im.size, save(warm(im), name, widths, q))
 
 
+def krug(src, name, box, widths=(400, 640)):
+    """Kvadratni isecak (levo, gore, stranica) iz originala, za okrugle slike."""
+    x, y, a = box
+    im = Image.open(os.path.join(SRC, src)).convert('RGB').crop((x, y, x + a, y + a))
+    print(name, im.size, save(warm(im), name, widths))
+
+
 def cutout(src, name, fill=0.9, canvas=1200):
     """Isecen tanjir na providnom kvadratnom platnu; svi tanjiri iste sirine."""
     im = Image.open(os.path.join(SRC, src)).convert('RGBA')
@@ -94,7 +101,13 @@ if __name__ == '__main__':
                      ('15-spagete.jpg', 'spagete', .5), ('19-pita-jabuka.jpg', 'pita-jabuka', .7),
                      ('21-domaci-kolac.jpg', 'domaci-kolac', .5), ('18-hleb-predjela.jpg', 'hleb-predjela', .8)]:
         photo(s, 'g-' + n, 3 / 4, cy, (360, 600, 900))
-    # iseceni tanjiri, isti tretman
+    # „Po čemu nas pamte“: tri okrugle slike, tanjir u sredini
+    krug('01-rol.jpg', 't-rol', (77, 432, 900))
+    krug('03-pastrmka.jpg', 't-pastrmka', (58, 341, 832))
+    krug('04-kolac.jpg', 't-kolac', (63, 200, 932))
+    # prijava u portal: sto sa tanjirom
+    photo('01-rol.jpg', 'prijava', widths=(800, 1065), q=72)
+    # iseceni tanjiri, isti tretman (od 21. 12. 2026. se ne koriste na sajtu)
     cutout('cut-rol.webp', 'tanjir-rol')
     cutout('cut-kolac.png', 'tanjir-kolac')
     cutout('cut-pastrmka.png', 'tanjir-pastrmka', fill=0.8)

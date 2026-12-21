@@ -15,6 +15,9 @@
   const longDate = d => DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const now = new Date();
+  /* Radno vreme po danu u nedelji (0 = nedelja): [od, do] */
+  const HOURS = { 0: null, 1: [8, 21], 2: [8, 21], 3: [8, 21], 4: [8, 21], 5: [8, 22], 6: [9, 22] };
+  const hh = n => String(n).padStart(2, '0') + ':00';
 
   /* ---------- Podešavanja koja se popunjavaju kad stignu podaci ---------- */
   /* Dnevni meni restorana za početnu ("Danas kuvamo"). Ključ je dan u nedelji (1 = ponedeljak ... 6 = subota).
@@ -32,12 +35,13 @@
   /* ---------- Javni sajt ---------- */
   (function openNow() {
     const el = $('#openNow'); if (!el) return;
-    const h = { 0: null, 1: [8, 21], 2: [8, 21], 3: [8, 21], 4: [8, 21], 5: [8, 22], 6: [9, 22] }[now.getDay()];
+    const h = HOURS[now.getDay()], sutra = HOURS[(now.getDay() + 1) % 7];
     const t = now.getHours() + now.getMinutes() / 60;
     let txt;
     if (!h) txt = 'Nedeljom ne radimo. Odmaramo se, kao i vi.';
-    else if (t >= h[0] && t < h[1]) txt = '<b>Otvoreno</b> danas do ' + h[1] + ':00';
-    else txt = 'Danas radimo ' + String(h[0]).padStart(2, '0') + ':00–' + h[1] + ':00';
+    else if (t >= h[0] && t < h[1]) txt = '<b>Otvoreno</b> danas do ' + hh(h[1]);
+    else if (t < h[0]) txt = 'Danas radimo ' + hh(h[0]) + '–' + hh(h[1]);
+    else txt = '<b>Zatvoreno.</b> Otvaramo ' + (sutra ? 'sutra u ' + hh(sutra[0]) : 'u ponedeljak u ' + hh(HOURS[1][0])) + '.';
     el.innerHTML = txt;
   })();
   (function today() {
@@ -49,17 +53,17 @@
   })();
   (function plateTilt() {
     if (reduced) return;
-    $$('img.cut').forEach(img => {
-      const zone = img.closest('figure, .split') || img;
+    $$('.feature img').forEach(img => {
+      const zone = img.closest('figure');
       zone.addEventListener('pointermove', e => {
         if (e.pointerType === 'touch') return;
         const r = img.getBoundingClientRect();
         const x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2)));
         const y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (r.height / 2)));
-        img.style.setProperty('--ry', (x * 22).toFixed(1) + 'deg');
-        img.style.setProperty('--rx', (-y * 18).toFixed(1) + 'deg');
-        img.style.setProperty('--sx', (-x * 22).toFixed(0) + 'px');
-        img.style.setProperty('--sy', (-y * 14).toFixed(0) + 'px');
+        img.style.setProperty('--ry', (x * 11).toFixed(1) + 'deg');
+        img.style.setProperty('--rx', (-y * 9).toFixed(1) + 'deg');
+        img.style.setProperty('--sx', (-x * 11).toFixed(0) + 'px');
+        img.style.setProperty('--sy', (-y * 7).toFixed(0) + 'px');
         img.classList.add('tilting');
       });
       zone.addEventListener('pointerleave', () => img.classList.remove('tilting'));
@@ -88,10 +92,13 @@
     const imgs = $$('img', box), cap = $('#heroCap');
     /* ostale slike se učitavaju tek pred svoju smenu */
     const load = im => { if (!im.dataset.src) return; im.sizes = im.sizes || '500px'; im.srcset = im.dataset.srcset; im.src = im.dataset.src; delete im.dataset.src; };
-    let i = 0;
+    let i = 0, hover = false;
+    /* dok je miš na slici, smena stoji */
+    box.addEventListener('pointerenter', e => { hover = e.pointerType === 'mouse'; });
+    box.addEventListener('pointerleave', () => { hover = false; });
     setTimeout(() => load(imgs[1]), 2200);
     setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || hover) return;
       const next = imgs[(i + 1) % imgs.length];
       load(next);
       if (!next.complete || !next.naturalWidth) return;   /* sačekaj da stigne, bez praznog kruga */
@@ -104,7 +111,7 @@
       load(imgs[(i + 1) % imgs.length]);
       cap.classList.add('swap');
       setTimeout(() => { cap.textContent = next.dataset.cap; cap.classList.remove('swap'); }, 350);
-    }, 4000);
+    }, 6000);
   })();
   (function nav() {
     const btn = $('#menuBtn'), nav = $('#nav'); if (!btn) return;
@@ -139,9 +146,8 @@
       if (bar && j.notice) { bar.textContent = j.notice; bar.hidden = false; }
       if (box && j.menu && j.menu.length) {
         box.innerHTML = j.menu.map(m => `<h3>${longDate(fromIso(m.day))}</h3><ul class="dishes">${m.dishes.map(x => `<li><span class="n">${esc(x.name)}${(x.tags || []).includes('posno') ? ' <span class="tag">Posno</span>' : ''}</span>${x.description ? `<span class="d">${esc(x.description)}</span>` : ''}</li>`).join('')}</ul>`).join('');
-        box.hidden = false;
-        const lead = $('#katLead');
-        if (lead) lead.innerHTML = 'Meni se menja svake nedelje, da ne biste u četvrtak jeli ponedeljak. Cenu po obroku šaljemo uz ponudu: pošaljite upit ispod ili pozovite <a href="tel:+38163457966">063 457 966</a>.';
+        const kol = $('#katKol');
+        if (kol) { kol.hidden = false; kol.closest('.two').classList.remove('solo'); }
       }
     }).catch(() => { });
   })();
@@ -154,12 +160,11 @@
     /* Rezervacija: odmah kaže ako je izabran dan ili sat kad restoran ne radi */
     const tm = $('#rVreme'), hint = $('#rHint');
     if (d && tm && hint) {
-      const HRS = { 0: null, 1: [8, 21], 2: [8, 21], 3: [8, 21], 4: [8, 21], 5: [8, 22], 6: [9, 22] };
       const check = () => {
         let msg = '';
         d.setCustomValidity(''); tm.setCustomValidity('');
         if (d.value) {
-          const h = HRS[fromIso(d.value).getDay()];
+          const h = HOURS[fromIso(d.value).getDay()];
           if (!h) { msg = 'Nedeljom ne radimo. Izaberite drugi dan.'; d.setCustomValidity(msg); }
           else if (tm.value) {
             const t = Number(tm.value.slice(0, 2)) + Number(tm.value.slice(3, 5)) / 60;
