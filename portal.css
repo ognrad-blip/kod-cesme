@@ -79,21 +79,29 @@
 .portal-page .p-main{padding:36px 0 90px}
 .portal-page .p-head h1{font-size:clamp(1.9rem,3.4vw,2.7rem)}
 
-/* prijava: velika fotografija iza, forma levo */
-.portal-page .portal:has(.login){min-height:100vh;background:
-  linear-gradient(90deg,rgba(10,31,26,.97) 0%,rgba(10,31,26,.9) 42%,rgba(10,31,26,.35) 78%,rgba(10,31,26,.2) 100%),
-  url(/img/zdravica-1600.webp) center/cover no-repeat var(--bg)}
+/* prijava: sto sa tanjirom desno, forma levo; na užim ekranima fotografija je gore */
+.portal-page .portal:has(.login){min-height:100vh;position:relative;isolation:isolate}
+.portal-page .portal:has(.login)::before{content:"";position:absolute;z-index:-1;top:0;right:0;bottom:0;width:60%;background:
+  linear-gradient(180deg,rgba(10,31,26,.88) 0,rgba(10,31,26,0) 190px),
+  linear-gradient(90deg,var(--bg) 0,rgba(10,31,26,.6) 32%,rgba(10,31,26,.12) 100%),
+  url(/img/prijava-1065.webp) 50% 62%/cover no-repeat}
 .portal-page .portal:has(.login) .p-top{background:transparent;border-bottom-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;position:relative}
 .portal-page .login{max-width:var(--wrap);margin:0 auto;padding:72px 24px 110px}
 .portal-page .login>*{max-width:480px}
 .portal-page .login h1{font-size:clamp(2.4rem,5vw,3.6rem);font-weight:400}
 .portal-page .login .p-form{margin-top:30px}
 .portal-page .login .btn-navy{width:100%;padding:16px}
+@media (max-width:1000px){
+  .portal-page .portal:has(.login)::before{width:100%;bottom:auto;height:400px;background:
+    linear-gradient(180deg,rgba(10,31,26,.8) 0,rgba(10,31,26,.15) 45%,rgba(10,31,26,.3) 65%,var(--bg) 100%),
+    url(/img/prijava-1065.webp) 50% 74%/cover no-repeat}
+  .portal-page .login{padding-top:300px}
+}
 @media (max-width:760px){
-  .portal-page .portal:has(.login){background:
-    linear-gradient(180deg,rgba(10,31,26,.45) 0,rgba(10,31,26,.85) 170px,var(--bg) 250px),
-    url(/img/zdravica-800.webp) top center/100% auto no-repeat var(--bg)}
-  .portal-page .login{padding:120px 22px 80px}
+  .portal-page .portal:has(.login)::before{height:290px;background-image:
+    linear-gradient(180deg,rgba(10,31,26,.8) 0,rgba(10,31,26,.15) 45%,rgba(10,31,26,.3) 65%,var(--bg) 100%),
+    url(/img/prijava-800.webp)}
+  .portal-page .login{padding:190px 22px 80px}
 }
 
 /* paneli i kartice */
